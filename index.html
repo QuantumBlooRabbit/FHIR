@@ -16,7 +16,7 @@
     .identity dt { font-weight: 700; }
     .identity dd { margin: 0; overflow-wrap: anywhere; }
     .results { padding: 0; margin: 0; list-style: none; }
-    .results li { display: grid; grid-template-columns: minmax(8rem, 1fr) 2fr; gap: 0.5rem 1rem; padding: 0.85rem 0; border-top: 1px solid #c8d1da; }
+    .results > div { display: grid; grid-template-columns: minmax(8rem, 1fr) 2fr; gap: 0.5rem 1rem; padding: 0.85rem 0; border-top: 1px solid #c8d1da; }
     .results dt { font-weight: 700; }
     .results dd { margin: 0; }
     .value { font-weight: 650; }
@@ -104,6 +104,7 @@
             document.getElementById("loading").hidden = true;
             showError("We could not load your results. Your patient identity is still shown.");
             renderRecentResults([]);
+            document.getElementById("empty-state").hidden = true;
           });
       }).catch(function () {
         document.getElementById("loading").hidden = true;
