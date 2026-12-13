@@ -25,7 +25,10 @@
     .message:empty { display: none; }
     .chart-legend { display: flex; flex-wrap: wrap; gap: 0.5rem 1.25rem; padding-left: 1.25rem; }
     .chart-frame { max-width: 100%; overflow-x: auto; }
-    .blood-sugar-chart { display: block; width: 100%; min-width: 30rem; height: auto; }
+    .blood-sugar-chart { display: block; width: 100%; min-width: 24rem; height: auto; }
+    .blood-sugar-layout { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(11rem, 1fr); gap: 1rem; align-items: start; }
+    .narrative-note { margin: 0; padding: 1rem; border-inline-start: 4px solid #62717f; background: #f5f7f9; }
+    .narrative-note h3 { margin-top: 0; font-size: 1rem; }
     .blood-sugar-chart text { fill: #17212b; font: 14px system-ui, sans-serif; }
     .chart-axis { stroke: #62717f; stroke-width: 1; }
     .chart-line { fill: none; stroke-width: 3; }
@@ -35,6 +38,9 @@
     table { width: 100%; border-collapse: collapse; margin-top: 1rem; }
     caption { text-align: left; font-weight: 700; padding: 0.5rem 0; }
     th, td { padding: 0.55rem; text-align: left; border-bottom: 1px solid #c8d1da; }
+    @media (max-width: 45rem) {
+      .blood-sugar-layout { grid-template-columns: 1fr; }
+    }
     @media (max-width: 30rem) {
       .identity, .results > div { grid-template-columns: 1fr; gap: 0.15rem; }
       .identity dd { margin-bottom: 0.5rem; }
@@ -87,12 +93,18 @@
           <li><span aria-hidden="true">□</span> Glucose</li>
         </ul>
         <p id="blood-sugar-empty" hidden>No dated blood sugar results are available to chart.</p>
-        <div id="blood-sugar-chart-frame" class="chart-frame" hidden>
-          <svg id="blood-sugar-chart" class="blood-sugar-chart" viewBox="0 0 720 250" role="img" aria-labelledby="blood-sugar-chart-title blood-sugar-chart-description">
-            <title id="blood-sugar-chart-title">Recent blood sugar trends</title>
-            <desc id="blood-sugar-chart-description">Recent fasting blood sugar and glucose readings over time. Each test uses its own vertical scale.</desc>
-            <g id="blood-sugar-chart-content"></g>
-          </svg>
+        <div class="blood-sugar-layout">
+          <div id="blood-sugar-chart-frame" class="chart-frame" hidden>
+            <svg id="blood-sugar-chart" class="blood-sugar-chart" viewBox="0 0 720 250" role="img" aria-labelledby="blood-sugar-chart-title blood-sugar-chart-description">
+              <title id="blood-sugar-chart-title">Recent blood sugar trends</title>
+              <desc id="blood-sugar-chart-description">Recent fasting blood sugar and glucose readings over time. Each test uses its own vertical scale.</desc>
+              <g id="blood-sugar-chart-content"></g>
+            </svg>
+          </div>
+          <aside id="blood-sugar-narrative" class="narrative-note" aria-labelledby="blood-sugar-note-heading" hidden>
+            <h3 id="blood-sugar-note-heading">Note</h3>
+            <p>This chart shows recorded Fasting Blood Sugar and Glucose results over time. Each test has its own scale. Your care team can help explain your results and how often to check.</p>
+          </aside>
         </div>
         <table id="blood-sugar-table" hidden>
           <caption>Recent dated blood sugar readings shown in the chart</caption>
@@ -242,6 +254,7 @@
         { code: "2345-7", label: "Glucose", kind: "glucose" }
       ];
       var chartFrame = document.getElementById("blood-sugar-chart-frame");
+      var narrativeNote = document.getElementById("blood-sugar-narrative");
       var emptyState = document.getElementById("blood-sugar-empty");
       var table = document.getElementById("blood-sugar-table");
       var tableBody = document.getElementById("blood-sugar-table-body");
@@ -276,6 +289,7 @@
       });
       if (!datedReadings.length) {
         chartFrame.hidden = true;
+        narrativeNote.hidden = true;
         table.hidden = true;
         emptyState.hidden = false;
         return;
@@ -283,6 +297,7 @@
 
       emptyState.hidden = true;
       chartFrame.hidden = false;
+      narrativeNote.hidden = false;
       table.hidden = false;
       var firstTime = Math.min.apply(null, datedReadings.map(function (item) { return item.reading.time; }));
       var lastTime = Math.max.apply(null, datedReadings.map(function (item) { return item.reading.time; }));
