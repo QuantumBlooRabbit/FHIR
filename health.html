@@ -4,12 +4,127 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Health Check | SMART Patient App</title>
+  <script src="https://cdn.jsdelivr.net/npm/fhirclient@3.0.1/bundle/fhir-client.js"></script>
+  <style>
+    :root { color-scheme: light; font-family: system-ui, sans-serif; line-height: 1.5; }
+    body { margin: 0; padding: 1rem; color: #17212b; background: #f5f7f9; }
+    main { box-sizing: border-box; max-width: 42rem; margin: 0 auto; padding: clamp(1rem, 4vw, 2rem); background: #fff; border: 1px solid #c8d1da; border-radius: 0.75rem; }
+    h1 { margin-top: 0; font-size: clamp(1.6rem, 6vw, 2.2rem); }
+    h2 { margin-top: 1.75rem; font-size: 1.25rem; }
+    .smile { display: block; width: 7rem; height: 7rem; margin: 1rem auto; }
+    .result { padding: 1rem; border: 1px solid #c8d1da; border-radius: 0.5rem; }
+    .value { font-size: 1.4rem; font-weight: 700; }
+    time { display: block; margin-top: 0.25rem; color: #3e4b57; }
+    #status { padding: 0.75rem; border: 1px solid #6a7782; border-radius: 0.4rem; }
+    a { color: #064f8c; }
+    @media (max-width: 30rem) { main { padding: 1rem; } }
+  </style>
 </head>
 <body>
   <main>
     <h1>Health Check</h1>
-    <p>OK. Static hosting is working and I am awesome.</p>
+    <p>OK. Static hosting is working.</p>
+    <svg class="smile" role="img" aria-labelledby="smile-title" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+      <title id="smile-title">Smiling face</title>
+      <circle cx="60" cy="60" r="52" fill="#fff2b2" stroke="#17212b" stroke-width="4"/>
+      <circle cx="43" cy="46" r="5" fill="#17212b"/>
+      <circle cx="77" cy="46" r="5" fill="#17212b"/>
+      <path d="M34 68c6 15 15 22 26 22s20-7 26-22" fill="none" stroke="#17212b" stroke-linecap="round" stroke-width="5"/>
+    </svg>
+
+    <section aria-labelledby="result-heading">
+      <h2 id="result-heading">Recent Fasting Blood Sugar</h2>
+      <div class="result">
+        <p id="status" role="status" aria-live="polite">Checking for a signed-in patient…</p>
+        <p id="result-value" class="value" hidden></p>
+        <time id="result-date"></time>
+        <p id="sign-in" hidden><a href="./launch.html">Sign in to view your result</a></p>
+      </div>
+    </section>
     <p><a href="./">Back to the app</a></p>
   </main>
+
+  <script>
+    // This gets the SMART-authorized patient id and requests only that patient's fasting blood sugar observations.
+    // It reads Observation.valueQuantity, effectiveDateTime, and issued; the student should see the newest value with its unit and date.
+    async function loadFastingBloodSugar() {
+      var client = await FHIR.oauth2.ready();
+      var patientId = client.patient.id;
+      var query = new URLSearchParams({
+        patient: patientId,
+        code: "http://loinc.org|1558-6",
+        _count: "100"
+      });
+      var nextUrl = "Observation?" + query.toString();
+      var observations = [];
+
+      while (nextUrl) {
+        var bundle = await client.request(nextUrl);
+        ((bundle && bundle.entry) || []).forEach(function (entry) {
+          var resource = entry && entry.resource;
+          if (resource && resource.resourceType === "Observation" && hasFastingBloodSugarCode(resource)) {
+            observations.push(resource);
+          }
+        });
+        var next = ((bundle && bundle.link) || []).filter(function (link) {
+          return link.relation === "next" && link.url;
+        })[0];
+        nextUrl = next ? next.url : "";
+      }
+
+      return observations.sort(function (a, b) {
+        return observationTime(b) - observationTime(a);
+      })[0] || null;
+    }
+
+    // This checks the Observation's coding for fasting blood sugar LOINC 1558-6.
+    // It reads Observation.code.coding.code; the student should see only the requested test.
+    function hasFastingBloodSugarCode(observation) {
+      return ((observation.code && observation.code.coding) || []).some(function (coding) {
+        return coding.code === "1558-6" && (!coding.system || coding.system === "http://loinc.org");
+      });
+    }
+
+    // This picks effectiveDateTime first and issued as a fallback to sort fasting blood sugar results.
+    // It reads those Observation date fields; the student should see the most recent dated result.
+    function observationTime(observation) {
+      var date = observation && (observation.effectiveDateTime || observation.issued);
+      var time = date ? new Date(date).getTime() : 0;
+      return Number.isFinite(time) ? time : 0;
+    }
+
+    // This displays the selected fasting blood sugar quantity and date in plain text.
+    // It reads valueQuantity.value, valueQuantity.unit, effectiveDateTime, and issued; the student should see a readable result or "Not recorded".
+    function showFastingBloodSugar(observation) {
+      var status = document.getElementById("status");
+      var valueNode = document.getElementById("result-value");
+      var dateNode = document.getElementById("result-date");
+      if (!observation) {
+        status.textContent = "No fasting blood sugar result is recorded for this patient.";
+        return;
+      }
+
+      status.textContent = "Latest matching result:";
+      var quantity = observation.valueQuantity;
+      valueNode.textContent = quantity && quantity.value != null
+        ? String(quantity.value) + (quantity.unit ? " " + quantity.unit : "")
+        : "Not recorded";
+      valueNode.hidden = false;
+
+      var date = observation.effectiveDateTime || observation.issued;
+      if (date) {
+        var parsed = new Date(date);
+        dateNode.textContent = "Result date: " + (Number.isNaN(parsed.getTime()) ? date : parsed.toLocaleDateString());
+        dateNode.setAttribute("datetime", date);
+      }
+    }
+
+    loadFastingBloodSugar()
+      .then(showFastingBloodSugar)
+      .catch(function () {
+        document.getElementById("status").textContent = "Sign in to view this patient's result, or try again later.";
+        document.getElementById("sign-in").hidden = false;
+      });
+  </script>
 </body>
 </html>
