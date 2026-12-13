@@ -63,6 +63,7 @@
           <div><dt>Blood pressure</dt><dd><span id="blood-pressure-value" class="value">Loading…</span><time id="blood-pressure-date"></time></dd></div>
           <div><dt>HDL</dt><dd><span id="hdl-value" class="value">Loading…</span><time id="hdl-date"></time></dd></div>
           <div><dt>LDL</dt><dd><span id="ldl-value" class="value">Loading…</span><time id="ldl-date"></time></dd></div>
+          <div><dt>Fasting Blood Sugar</dt><dd><span id="fasting-blood-sugar-value" class="value">Loading…</span><time id="fasting-blood-sugar-date"></time></dd></div>
         </dl>
       </section>
       <p><a href="./" id="sign-out">Sign out</a></p>
@@ -115,7 +116,7 @@
     // This requests only the specified LOINC Observation codes for the authorized patient and follows any result pages.
     // It reads Bundle entry resources and their Observation.code and component.code fields; the student should see matching results only.
     async function requestObservations(client, patientId) {
-      var requestedCodes = ["8302-2", "85354-9", "8480-6", "8462-4", "2085-9", "13457-7"];
+      var requestedCodes = ["8302-2", "85354-9", "8480-6", "8462-4", "2085-9", "13457-7", "1558-6"];
       var query = new URLSearchParams();
       query.set("patient", patientId);
       query.set("code", requestedCodes.map(function (code) { return "http://loinc.org|" + code; }).join(","));
@@ -139,9 +140,9 @@
     }
 
     // This checks Observation.code and blood-pressure component.code against the requested LOINC codes.
-    // The student should see only height, blood pressure, HDL, and LDL, even if a server returns extra bundle entries.
+    // The student should see only height, blood pressure, HDL, LDL, and fasting blood sugar, even if a server returns extra bundle entries.
     function isRequestedObservation(observation) {
-      var allowed = ["8302-2", "85354-9", "8480-6", "8462-4", "2085-9", "13457-7"];
+      var allowed = ["8302-2", "85354-9", "8480-6", "8462-4", "2085-9", "13457-7", "1558-6"];
       if (codeMatches(observation.code, allowed)) return true;
       return (observation.component || []).some(function (component) {
         return codeMatches(component.code, ["8480-6", "8462-4"]);
@@ -157,12 +158,13 @@
       document.getElementById("patient-age").textContent = formatAge(patient.birthDate);
     }
 
-    // This renders the four requested rows from the newest effectiveDateTime or issued value for each observation code.
+    // This renders the five requested rows from the newest effectiveDateTime or issued value for each observation code.
     // It reads valueQuantity.value and unit, including blood-pressure component values; the student should see values with dates or "Not recorded".
     function renderRecentResults(observations) {
       var height = latestForCode(observations, "8302-2");
       var hdl = latestForCode(observations, "2085-9");
       var ldl = latestForCode(observations, "13457-7");
+      var fastingBloodSugar = latestForCode(observations, "1558-6");
       var panel = latestForCode(observations, "85354-9");
       var systolic = latestForCode(observations, "8480-6");
       var diastolic = latestForCode(observations, "8462-4");
@@ -170,6 +172,7 @@
       renderQuantity("height", height && height.valueQuantity, height);
       renderQuantity("hdl", hdl && hdl.valueQuantity, hdl);
       renderQuantity("ldl", ldl && ldl.valueQuantity, ldl);
+      renderQuantity("fasting-blood-sugar", fastingBloodSugar && fastingBloodSugar.valueQuantity, fastingBloodSugar);
 
       var pressureSource = panel || (systolic || diastolic);
       var systolicQuantity = panel && componentQuantity(panel, "8480-6");
