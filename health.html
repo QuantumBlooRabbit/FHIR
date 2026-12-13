@@ -17,6 +17,12 @@
     time { display: block; margin-top: 0.25rem; color: #3e4b57; }
     #status { padding: 0.75rem; border: 1px solid #6a7782; border-radius: 0.4rem; }
     a { color: #064f8c; }
+    .education-card { margin: 1rem 0; padding: 1rem; border: 1px solid #c8d1da; border-radius: 0.5rem; }
+    .education-heading { display: flex; align-items: center; gap: 0.65rem; }
+    .education-heading h2 { margin: 0; }
+    .book-icon { flex: 0 0 auto; width: 2rem; height: 2rem; color: #174f73; }
+    .education-card p { margin-bottom: 0; }
+    .education-card a { font-weight: 650; }
     @media (max-width: 30rem) { main { padding: 1rem; } }
   </style>
 </head>
@@ -50,6 +56,17 @@
         <li>What is my current A1C?</li>
         <li>What side effects should I watch out for?</li>
       </ol>
+    </section>
+    <section class="education-card" aria-labelledby="education-heading">
+      <div class="education-heading">
+        <svg class="book-icon" aria-hidden="true" focusable="false" viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg">
+          <path d="M16 8.5C12.5 5.8 7.7 5.8 3.5 7.2v17c4.2-1.4 9-1.4 12.5 1.3 3.5-2.7 8.3-2.7 12.5-1.3v-17C24.3 5.8 19.5 5.8 16 8.5Z" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/>
+          <path d="M16 8.5v17M7.5 11.5c2.1-.4 4.2-.1 6 1M24.5 11.5c-2.1-.4-4.2-.1-6 1" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/>
+        </svg>
+        <h2 id="education-heading">Education Resources for your Journey</h2>
+      </div>
+      <p>Explore diabetes education programs and resources to support your health journey.</p>
+      <p><a href="https://diabetes.org/tools-resources/diabetes-education-programs" target="_blank" rel="noopener noreferrer">Explore diabetes education programs at the American Diabetes Association</a></p>
     </section>
     <p><a href="./">Back to the app</a></p>
   </main>
