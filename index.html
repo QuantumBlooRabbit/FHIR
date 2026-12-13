@@ -23,6 +23,18 @@
     time { display: block; margin-top: 0.2rem; color: #3e4b57; font-size: 0.95rem; }
     .message { margin: 1rem 0; padding: 0.75rem 1rem; border: 1px solid #6a7782; border-radius: 0.4rem; }
     .message:empty { display: none; }
+    .chart-legend { display: flex; flex-wrap: wrap; gap: 0.5rem 1.25rem; padding-left: 1.25rem; }
+    .chart-frame { max-width: 100%; overflow-x: auto; }
+    .blood-sugar-chart { display: block; width: 100%; min-width: 30rem; height: auto; }
+    .blood-sugar-chart text { fill: #17212b; font: 14px system-ui, sans-serif; }
+    .chart-axis { stroke: #62717f; stroke-width: 1; }
+    .chart-line { fill: none; stroke-width: 3; }
+    .chart-line.fasting, .chart-point.fasting { stroke: #075b8c; fill: #075b8c; }
+    .chart-line.glucose { stroke: #8a3d00; }
+    .chart-point.glucose { fill: #fff; stroke: #8a3d00; stroke-width: 3; }
+    table { width: 100%; border-collapse: collapse; margin-top: 1rem; }
+    caption { text-align: left; font-weight: 700; padding: 0.5rem 0; }
+    th, td { padding: 0.55rem; text-align: left; border-bottom: 1px solid #c8d1da; }
     @media (max-width: 30rem) {
       .identity, .results > div { grid-template-columns: 1fr; gap: 0.15rem; }
       .identity dd { margin-bottom: 0.5rem; }
@@ -66,6 +78,27 @@
           <div><dt>Fasting Blood Sugar</dt><dd><span id="fasting-blood-sugar-value" class="value">Loading…</span><time id="fasting-blood-sugar-date"></time></dd></div>
           <div><dt>Glucose</dt><dd><span id="glucose-value" class="value">Loading…</span><time id="glucose-date"></time></dd></div>
         </dl>
+      </section>
+      <section aria-labelledby="blood-sugar-heading">
+        <h2 id="blood-sugar-heading">Recent blood sugar trends</h2>
+        <p>Each line shows change over time within one test. Values are not compared between test types.</p>
+        <ul class="chart-legend" aria-label="Chart legend">
+          <li><span aria-hidden="true">●</span> Fasting Blood Sugar</li>
+          <li><span aria-hidden="true">□</span> Glucose</li>
+        </ul>
+        <p id="blood-sugar-empty" hidden>No dated blood sugar results are available to chart.</p>
+        <div id="blood-sugar-chart-frame" class="chart-frame" hidden>
+          <svg id="blood-sugar-chart" class="blood-sugar-chart" viewBox="0 0 720 250" role="img" aria-labelledby="blood-sugar-chart-title blood-sugar-chart-description">
+            <title id="blood-sugar-chart-title">Recent blood sugar trends</title>
+            <desc id="blood-sugar-chart-description">Recent fasting blood sugar and glucose readings over time. Each test uses its own vertical scale.</desc>
+            <g id="blood-sugar-chart-content"></g>
+          </svg>
+        </div>
+        <table id="blood-sugar-table" hidden>
+          <caption>Recent dated blood sugar readings shown in the chart</caption>
+          <thead><tr><th scope="col">Test</th><th scope="col">Date</th><th scope="col">Result</th></tr></thead>
+          <tbody id="blood-sugar-table-body"></tbody>
+        </table>
       </section>
       <p><a href="./" id="sign-out">Sign out</a></p>
     </section>
@@ -176,6 +209,7 @@
       renderQuantity("ldl", ldl && ldl.valueQuantity, ldl);
       renderQuantity("fasting-blood-sugar", fastingBloodSugar && fastingBloodSugar.valueQuantity, fastingBloodSugar);
       renderQuantity("glucose", glucose && glucose.valueQuantity, glucose);
+      renderBloodSugarChart(observations);
 
       var pressureSource = panel || (systolic || diastolic);
       var systolicQuantity = panel && componentQuantity(panel, "8480-6");
@@ -190,6 +224,156 @@
       renderValue("blood-pressure", pressureValue, pressureSource);
 
       document.getElementById("empty-state").hidden = observations.length > 0;
+    }
+
+    // This builds a patient-scoped visual trend from glucose Observations already requested for the signed-in patient.
+    // It reads Observation.code, valueQuantity.value/unit, effectiveDateTime, and issued; the student should see dated readings and a plain-text table.
+    function renderBloodSugarChart(observations) {
+      var seriesConfig = [
+        { code: "1558-6", label: "Fasting Blood Sugar", kind: "fasting" },
+        { code: "2345-7", label: "Glucose", kind: "glucose" }
+      ];
+      var chartFrame = document.getElementById("blood-sugar-chart-frame");
+      var emptyState = document.getElementById("blood-sugar-empty");
+      var table = document.getElementById("blood-sugar-table");
+      var tableBody = document.getElementById("blood-sugar-table-body");
+      var chartContent = document.getElementById("blood-sugar-chart-content");
+      var svgNamespace = "http://www.w3.org/2000/svg";
+
+      chartContent.textContent = "";
+      tableBody.textContent = "";
+      var series = seriesConfig.map(function (config) {
+        var readings = observations.filter(function (observation) {
+          return codeMatches(observation.code, [config.code]);
+        }).map(function (observation) {
+          var quantity = observation.valueQuantity;
+          var date = observation.effectiveDateTime || observation.issued;
+          return {
+            value: quantity && quantity.value != null ? Number(quantity.value) : NaN,
+            unit: quantity && (quantity.unit || quantity.code) || "",
+            date: date,
+            time: observationTime(observation)
+          };
+        }).filter(function (reading) {
+          return Number.isFinite(reading.value) && reading.date && reading.time > 0;
+        }).sort(function (a, b) {
+          return a.time - b.time;
+        }).slice(-10);
+        return { label: config.label, kind: config.kind, readings: readings };
+      });
+
+      var datedReadings = [];
+      series.forEach(function (item) {
+        item.readings.forEach(function (reading) { datedReadings.push({ series: item, reading: reading }); });
+      });
+      if (!datedReadings.length) {
+        chartFrame.hidden = true;
+        table.hidden = true;
+        emptyState.hidden = false;
+        return;
+      }
+
+      emptyState.hidden = true;
+      chartFrame.hidden = false;
+      table.hidden = false;
+      var firstTime = Math.min.apply(null, datedReadings.map(function (item) { return item.reading.time; }));
+      var lastTime = Math.max.apply(null, datedReadings.map(function (item) { return item.reading.time; }));
+      var xStart = 145;
+      var xEnd = 690;
+      var yBands = [{ top: 42, bottom: 102 }, { top: 132, bottom: 192 }];
+
+      series.forEach(function (item, index) {
+        var band = yBands[index];
+        var label = document.createElementNS(svgNamespace, "text");
+        label.setAttribute("x", "12");
+        label.setAttribute("y", String((band.top + band.bottom) / 2));
+        label.textContent = item.label;
+        chartContent.appendChild(label);
+        if (!item.readings.length) return;
+
+        var values = item.readings.map(function (reading) { return reading.value; });
+        var minValue = Math.min.apply(null, values);
+        var maxValue = Math.max.apply(null, values);
+        var points = item.readings.map(function (reading) {
+          var x = lastTime === firstTime
+            ? (xStart + xEnd) / 2
+            : xStart + ((reading.time - firstTime) / (lastTime - firstTime)) * (xEnd - xStart);
+          var y = maxValue === minValue
+            ? (band.top + band.bottom) / 2
+            : band.bottom - ((reading.value - minValue) / (maxValue - minValue)) * (band.bottom - band.top);
+          return { x: x, y: y, reading: reading };
+        });
+
+        if (points.length > 1) {
+          var line = document.createElementNS(svgNamespace, "polyline");
+          line.setAttribute("class", "chart-line " + item.kind);
+          line.setAttribute("points", points.map(function (point) {
+            return point.x.toFixed(1) + "," + point.y.toFixed(1);
+          }).join(" "));
+          chartContent.appendChild(line);
+        }
+
+        points.forEach(function (point) {
+          var marker;
+          if (item.kind === "fasting") {
+            marker = document.createElementNS(svgNamespace, "circle");
+            marker.setAttribute("r", "5");
+            marker.setAttribute("class", "chart-point fasting");
+            marker.setAttribute("cx", point.x.toFixed(1));
+            marker.setAttribute("cy", point.y.toFixed(1));
+          } else {
+            marker = document.createElementNS(svgNamespace, "rect");
+            marker.setAttribute("width", "10");
+            marker.setAttribute("height", "10");
+            marker.setAttribute("class", "chart-point glucose");
+            marker.setAttribute("x", (point.x - 5).toFixed(1));
+            marker.setAttribute("y", (point.y - 5).toFixed(1));
+          }
+          var pointTitle = document.createElementNS(svgNamespace, "title");
+          pointTitle.textContent = item.label + ": " + point.reading.value
+            + (point.reading.unit ? " " + point.reading.unit : "")
+            + ", " + formatDate(point.reading.date);
+          marker.appendChild(pointTitle);
+          chartContent.appendChild(marker);
+        });
+      });
+
+      var axis = document.createElementNS(svgNamespace, "line");
+      axis.setAttribute("class", "chart-axis");
+      axis.setAttribute("x1", String(xStart));
+      axis.setAttribute("x2", String(xEnd));
+      axis.setAttribute("y1", "220");
+      axis.setAttribute("y2", "220");
+      chartContent.appendChild(axis);
+
+      [new Date(firstTime), new Date(lastTime)].forEach(function (date, index) {
+        var tick = document.createElementNS(svgNamespace, "text");
+        tick.setAttribute("x", index === 0 ? String(xStart) : String(xEnd));
+        tick.setAttribute("y", "244");
+        tick.setAttribute("text-anchor", index === 0 ? "start" : "end");
+        tick.textContent = date.toLocaleDateString();
+        chartContent.appendChild(tick);
+      });
+
+      datedReadings.sort(function (a, b) { return a.reading.time - b.reading.time; })
+        .forEach(function (item) {
+          var row = document.createElement("tr");
+          var testCell = document.createElement("th");
+          testCell.scope = "row";
+          testCell.textContent = item.series.label;
+          var dateCell = document.createElement("td");
+          var time = document.createElement("time");
+          time.dateTime = item.reading.date;
+          time.textContent = formatDate(item.reading.date);
+          dateCell.appendChild(time);
+          var valueCell = document.createElement("td");
+          valueCell.textContent = String(item.reading.value)
+            + (item.reading.unit ? " " + item.reading.unit : "");
+          row.appendChild(testCell);
+          row.appendChild(dateCell);
+          row.appendChild(valueCell);
+          tableBody.appendChild(row);
+        });
     }
 
     // This finds the newest Observation with the requested main code, using effectiveDateTime or issued.
