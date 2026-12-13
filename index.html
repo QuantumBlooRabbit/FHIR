@@ -12,6 +12,12 @@
     h1 { margin-top: 0; font-size: clamp(1.6rem, 6vw, 2.2rem); }
     h2 { margin-top: 1.75rem; font-size: 1.25rem; }
     a { color: #064f8c; }
+    .tab-list { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 1.5rem 0 0; padding: 0; border-bottom: 2px solid #62717f; list-style: none; }
+    .tab-button { min-height: 2.75rem; padding: 0.6rem 1rem; border: 1px solid #62717f; border-bottom: 0; border-radius: 0.4rem 0.4rem 0 0; color: #17212b; background: #f5f7f9; font: inherit; font-weight: 650; cursor: pointer; }
+    .tab-button[aria-selected="true"] { color: #fff; background: #174f73; border-color: #174f73; }
+    .tab-button:focus-visible { outline: 3px solid #8a3d00; outline-offset: 2px; }
+    .overview-card { margin-top: 1rem; padding: 1rem; border: 1px solid #c8d1da; border-radius: 0.4rem; }
+    .overview-card h3 { margin-top: 0; }
     .identity { display: grid; grid-template-columns: minmax(8rem, 1fr) 2fr; gap: 0.5rem 1rem; margin: 0; }
     .identity dt { font-weight: 700; }
     .identity dd { margin: 0; overflow-wrap: anywhere; }
@@ -73,6 +79,18 @@
           <dt>Age</dt><dd id="patient-age">Loading…</dd>
         </dl>
       </section>
+      <div role="tablist" aria-label="Patient record sections" class="tab-list">
+        <button type="button" role="tab" id="overview-tab" class="tab-button" aria-selected="true" aria-controls="overview-panel" tabindex="0">Health overview</button>
+        <button type="button" role="tab" id="results-tab" class="tab-button" aria-selected="false" aria-controls="results-panel" tabindex="-1">Recent results</button>
+      </div>
+      <section id="overview-panel" role="tabpanel" aria-labelledby="overview-tab" tabindex="0">
+        <h2>Health overview</h2>
+        <section class="overview-card" aria-labelledby="diagnosis-heading">
+          <h3 id="diagnosis-heading">Diagnosis</h3>
+          <p>Diagnosis information is not available in this view.</p>
+        </section>
+      </section>
+      <section id="results-panel" role="tabpanel" aria-labelledby="results-tab" tabindex="0" hidden>
       <section aria-labelledby="results-heading">
         <h2 id="results-heading">Recent results</h2>
         <p id="empty-state" hidden>The sandbox patient has no matching observations.</p>
@@ -120,6 +138,7 @@
           <li>What side effects should I watch out for?</li>
         </ol>
       </section>
+      </section>
       <p><a href="./" id="sign-out">Sign out</a></p>
     </section>
   </main>
@@ -137,6 +156,40 @@
           showError("We could not finish sign-in or load your patient record. Please sign in again.");
         });
     }
+
+    // This switches between the Health overview and Recent results panels and supports standard arrow, Home, and End keyboard navigation.
+    // It reads each tab button's aria-controls target; the student should see the selected panel and be able to use the tabs without a mouse.
+    function setupRecordTabs() {
+      var tabs = Array.prototype.slice.call(document.querySelectorAll('[role="tab"]'));
+      tabs.forEach(function (tab, index) {
+        tab.addEventListener("click", function () { activateRecordTab(index); });
+        tab.addEventListener("keydown", function (event) {
+          var nextIndex = index;
+          if (event.key === "ArrowRight") nextIndex = (index + 1) % tabs.length;
+          else if (event.key === "ArrowLeft") nextIndex = (index + tabs.length - 1) % tabs.length;
+          else if (event.key === "Home") nextIndex = 0;
+          else if (event.key === "End") nextIndex = tabs.length - 1;
+          else return;
+          event.preventDefault();
+          activateRecordTab(nextIndex);
+          tabs[nextIndex].focus();
+        });
+      });
+    }
+
+    // This selects one record tab and hides the other panel.
+    // It reads the selected tab's aria-controls field; the student should see only the matching section while the other tab remains available.
+    function activateRecordTab(selectedIndex) {
+      var tabs = Array.prototype.slice.call(document.querySelectorAll('[role="tab"]'));
+      tabs.forEach(function (tab, index) {
+        var selected = index === selectedIndex;
+        tab.setAttribute("aria-selected", String(selected));
+        tab.tabIndex = selected ? 0 : -1;
+        document.getElementById(tab.getAttribute("aria-controls")).hidden = !selected;
+      });
+    }
+
+    setupRecordTabs();
 
     document.getElementById("sign-out").addEventListener("click", function (event) {
       event.preventDefault();
