@@ -41,7 +41,7 @@
         <p id="patient-context" hidden>Patient: <a id="patient-record-link" href="./index.html">View this patient's record</a></p>
 
     <section aria-labelledby="result-heading">
-      <h2 id="result-heading">Recent Fasting Blood Sugar</h2>
+      <h2 id="result-heading">Recent Glucose</h2>
       <div class="result">
         <p id="status" role="status" aria-live="polite">Checking for a signed-in patient…</p>
         <p id="result-value" class="value" hidden></p>
@@ -72,15 +72,15 @@
   </main>
 
   <script>
-    // This gets the SMART-authorized patient id and requests only that patient's fasting blood sugar observations.
-    // It reads Observation.valueQuantity, effectiveDateTime, and issued; the student should see the newest value with its unit and date. It also reveals a link to this signed-in patient's record.
-    async function loadFastingBloodSugar() {
+    // This gets the SMART-authorized patient id and requests only that patient's Glucose observations.
+    // It reads Observation.valueQuantity, effectiveDateTime, and issued; the student should see the latest Glucose value with its unit and date. It also reveals a link to this signed-in patient's record.
+    async function loadRecentGlucose() {
       var client = await FHIR.oauth2.ready();
       var patientId = client.patient.id;
       document.getElementById("patient-context").hidden = false;
       var query = new URLSearchParams({
         patient: patientId,
-        code: "http://loinc.org|1558-6",
+        code: "http://loinc.org|2345-7",
         _count: "100"
       });
       var nextUrl = "Observation?" + query.toString();
@@ -90,7 +90,7 @@
         var bundle = await client.request(nextUrl);
         ((bundle && bundle.entry) || []).forEach(function (entry) {
           var resource = entry && entry.resource;
-          if (resource && resource.resourceType === "Observation" && hasFastingBloodSugarCode(resource)) {
+          if (resource && resource.resourceType === "Observation" && hasGlucoseCode(resource)) {
             observations.push(resource);
           }
         });
@@ -105,15 +105,15 @@
       })[0] || null;
     }
 
-    // This checks the Observation's coding for fasting blood sugar LOINC 1558-6.
+    // This checks the Observation's coding for Glucose LOINC 2345-7.
     // It reads Observation.code.coding.code; the student should see only the requested test.
-    function hasFastingBloodSugarCode(observation) {
+    function hasGlucoseCode(observation) {
       return ((observation.code && observation.code.coding) || []).some(function (coding) {
-        return coding.code === "1558-6" && (!coding.system || coding.system === "http://loinc.org");
+        return coding.code === "2345-7" && (!coding.system || coding.system === "http://loinc.org");
       });
     }
 
-    // This picks effectiveDateTime first and issued as a fallback to sort fasting blood sugar results.
+    // This picks effectiveDateTime first and issued as a fallback to sort Glucose results.
     // It reads those Observation date fields; the student should see the most recent dated result.
     function observationTime(observation) {
       var date = observation && (observation.effectiveDateTime || observation.issued);
@@ -121,21 +121,21 @@
       return Number.isFinite(time) ? time : 0;
     }
 
-    // This displays the selected fasting blood sugar quantity and date in plain text.
+    // This displays the selected Glucose quantity and date in plain text.
     // It reads valueQuantity.value, valueQuantity.unit, effectiveDateTime, and issued; the student should see a readable result or "Not recorded".
     function showFastingBloodSugar(observation) {
       var status = document.getElementById("status");
       var valueNode = document.getElementById("result-value");
       var dateNode = document.getElementById("result-date");
       if (!observation) {
-        status.textContent = "No fasting blood sugar result is recorded for this patient.";
+        status.textContent = "No Glucose result is recorded for this patient.";
         return;
       }
 
       status.textContent = "Latest matching result:";
       var quantity = observation.valueQuantity;
       valueNode.textContent = quantity && quantity.value != null
-        ? String(quantity.value) + (quantity.unit ? " " + quantity.unit : "")
+        ? String(quantity.value) + (quantity.unit || quantity.code ? " " + (quantity.unit || quantity.code) : "")
         : "Not recorded";
       valueNode.hidden = false;
 
@@ -147,7 +147,7 @@
       }
     }
 
-    loadFastingBloodSugar()
+    loadRecentGlucose()
       .then(showFastingBloodSugar)
       .catch(function () {
         document.getElementById("status").textContent = "Sign in to view this patient's result, or try again later.";
