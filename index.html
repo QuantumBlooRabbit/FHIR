@@ -731,7 +731,7 @@
             marker.setAttribute("y", (point.y - 5).toFixed(1));
           }
           var pointTitle = document.createElementNS(svgNamespace, "title");
-          pointTitle.textContent = item.label + ": " + point.reading.value
+          pointTitle.textContent = item.label + ": " + formatResultNumber(point.reading.value)
             + (point.reading.unit ? " " + point.reading.unit : "")
             + ", " + formatDate(point.reading.date);
           marker.appendChild(pointTitle);
