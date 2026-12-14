@@ -82,12 +82,21 @@
       <div role="tablist" aria-label="Patient record sections" class="tab-list">
         <button type="button" role="tab" id="overview-tab" class="tab-button" aria-selected="true" aria-controls="overview-panel" tabindex="0">Health overview</button>
         <button type="button" role="tab" id="results-tab" class="tab-button" aria-selected="false" aria-controls="results-panel" tabindex="-1">Recent results</button>
+        <button type="button" role="tab" id="social-history-tab" class="tab-button" aria-selected="false" aria-controls="social-history-panel" tabindex="-1">Social History</button>
       </div>
       <section id="overview-panel" role="tabpanel" aria-labelledby="overview-tab" tabindex="0">
         <h2>Health overview</h2>
         <section class="overview-card" aria-labelledby="diagnosis-heading">
           <h3 id="diagnosis-heading">Diagnosis</h3>
           <p>Diagnosis information is not available in this view.</p>
+        </section>
+      </section>
+      <section id="social-history-panel" role="tabpanel" aria-labelledby="social-history-tab" tabindex="0" hidden>
+        <h2>Social History</h2>
+        <section class="overview-card" aria-labelledby="social-history-content-heading">
+          <h3 id="social-history-content-heading">Social history note</h3>
+          <p id="social-history-status" role="status" aria-live="polite">Loading social history…</p>
+          <time id="social-history-date"></time>
         </section>
       </section>
       <section id="results-panel" role="tabpanel" aria-labelledby="results-tab" tabindex="0" hidden>
@@ -223,7 +232,7 @@
     // This requests only the specified LOINC Observation codes for the authorized patient and follows any result pages.
     // It reads Bundle entry resources and their Observation.code and component.code fields; the student should see matching results only.
     async function requestObservations(client, patientId) {
-      var requestedCodes = ["8302-2", "85354-9", "8480-6", "8462-4", "2085-9", "13457-7", "1558-6", "2345-7"];
+      var requestedCodes = ["8302-2", "85354-9", "8480-6", "8462-4", "2085-9", "13457-7", "1558-6", "2345-7", "29762-2"];
       var query = new URLSearchParams();
       query.set("patient", patientId);
       query.set("code", requestedCodes.map(function (code) { return "http://loinc.org|" + code; }).join(","));
@@ -249,7 +258,7 @@
     // This checks Observation.code and blood-pressure component.code against the requested LOINC codes.
     // The student should see only height, blood pressure, HDL, LDL, fasting blood sugar, and glucose, even if a server returns extra bundle entries.
     function isRequestedObservation(observation) {
-      var allowed = ["8302-2", "85354-9", "8480-6", "8462-4", "2085-9", "13457-7", "1558-6", "2345-7"];
+      var allowed = ["8302-2", "85354-9", "8480-6", "8462-4", "2085-9", "13457-7", "1558-6", "2345-7", "29762-2"];
       if (codeMatches(observation.code, allowed)) return true;
       return (observation.component || []).some(function (component) {
         return codeMatches(component.code, ["8480-6", "8462-4"]);
@@ -283,6 +292,7 @@
       renderQuantity("fasting-blood-sugar", fastingBloodSugar && fastingBloodSugar.valueQuantity, fastingBloodSugar);
       renderQuantity("glucose", glucose && glucose.valueQuantity, glucose);
       renderBloodSugarChart(observations);
+      renderSocialHistory(observations);
 
       var pressureSource = panel || (systolic || diastolic);
       var systolicQuantity = panel && componentQuantity(panel, "8480-6");
@@ -297,6 +307,42 @@
       renderValue("blood-pressure", pressureValue, pressureSource);
 
       document.getElementById("empty-state").hidden = observations.length > 0;
+    }
+
+    // This selects and safely displays the latest social history note requested for the signed-in patient.
+    // It reads Observation.code, value[x], and effectiveDateTime or issued; the student should see the note in its own tab or a clear empty state.
+    function renderSocialHistory(observations) {
+      var note = latestForCode(observations, "29762-2");
+      var status = document.getElementById("social-history-status");
+      var dateNode = document.getElementById("social-history-date");
+      if (!note) {
+        status.textContent = "No social history note is recorded for this patient.";
+        dateNode.textContent = "";
+        dateNode.removeAttribute("datetime");
+        return;
+      }
+
+      var value = "";
+      if (typeof note.valueString === "string") value = note.valueString.trim();
+      else if (note.valueCodeableConcept) {
+        value = note.valueCodeableConcept.text || ((note.valueCodeableConcept.coding || [])
+          .map(function (coding) { return coding.display; }).filter(Boolean).join(", "));
+      } else if (note.valueBoolean != null) value = note.valueBoolean ? "Yes" : "No";
+      else if (note.valueInteger != null) value = String(note.valueInteger);
+      else if (note.valueQuantity && note.valueQuantity.value != null) {
+        value = String(note.valueQuantity.value)
+          + (note.valueQuantity.unit || note.valueQuantity.code ? " " + (note.valueQuantity.unit || note.valueQuantity.code) : "");
+      } else if (note.valueDateTime || note.valueTime) value = note.valueDateTime || note.valueTime;
+      status.textContent = value || "A social history note is present, but it has no displayable value.";
+
+      var date = note.effectiveDateTime || note.issued;
+      if (date) {
+        dateNode.textContent = "Recorded: " + formatDate(date);
+        dateNode.setAttribute("datetime", date);
+      } else {
+        dateNode.textContent = "";
+        dateNode.removeAttribute("datetime");
+      }
     }
 
     // This builds a patient-scoped visual trend from glucose Observations already requested for the signed-in patient.
