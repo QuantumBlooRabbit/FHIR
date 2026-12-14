@@ -18,6 +18,21 @@
     .tab-button:focus-visible { outline: 3px solid #8a3d00; outline-offset: 2px; }
     .overview-card { margin-top: 1rem; padding: 1rem; border: 1px solid #c8d1da; border-radius: 0.4rem; }
     .overview-card h3 { margin-top: 0; }
+    .dashboard-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: 1rem; margin-top: 1rem; }
+    .dashboard-card { min-width: 0; padding: 1rem; border: 1px solid #c8d1da; border-radius: 0.5rem; }
+    .dashboard-card h3 { margin: 0 0 0.75rem; }
+    .dashboard-card dl { margin: 0; }
+    .dashboard-card dl > div { display: grid; grid-template-columns: 1fr auto; gap: 0.4rem; padding: 0.45rem 0; border-top: 1px solid #d6dde3; }
+    .dashboard-card dt { font-weight: 650; }
+    .dashboard-card dd { margin: 0; text-align: right; }
+    .dashboard-result { font-size: 1.15rem; font-weight: 700; }
+    .dashboard-chart { display: block; width: 100%; height: auto; }
+    .dashboard-chart text { fill: #17212b; font: 13px system-ui, sans-serif; }
+    .dashboard-chart line, .dashboard-chart polyline { stroke: #17577f; stroke-width: 2.5; }
+    .dashboard-chart polyline { fill: none; }
+    .dashboard-chart circle { fill: #fff; stroke: #17577f; stroke-width: 3; }
+    .dashboard-axis { stroke: #62717f !important; stroke-width: 1 !important; }
+    .dashboard-chart-frame { max-width: 100%; overflow-x: auto; }
     .identity { display: grid; grid-template-columns: minmax(8rem, 1fr) 2fr; gap: 0.5rem 1rem; margin: 0; }
     .identity dt { font-weight: 700; }
     .identity dd { margin: 0; overflow-wrap: anywhere; }
@@ -81,6 +96,7 @@
       </section>
       <div role="tablist" aria-label="Patient record sections" class="tab-list">
         <button type="button" role="tab" id="overview-tab" class="tab-button" aria-selected="true" aria-controls="overview-panel" tabindex="0">Health overview</button>
+        <button type="button" role="tab" id="dashboard-tab" class="tab-button" aria-selected="false" aria-controls="dashboard-panel" tabindex="-1">Dashboard</button>
         <button type="button" role="tab" id="results-tab" class="tab-button" aria-selected="false" aria-controls="results-panel" tabindex="-1">Recent results</button>
         <button type="button" role="tab" id="social-history-tab" class="tab-button" aria-selected="false" aria-controls="social-history-panel" tabindex="-1">Social History</button>
       </div>
@@ -89,6 +105,49 @@
         <section class="overview-card" aria-labelledby="diagnosis-heading">
           <h3 id="diagnosis-heading">Diagnosis</h3>
           <p>Diagnosis information is not available in this view.</p>
+        </section>
+      </section>
+      <section id="dashboard-panel" role="tabpanel" aria-labelledby="dashboard-tab" tabindex="0" hidden>
+        <h2>Health dashboard</h2>
+        <p>Recent results are shown with their recorded dates. Each trend uses its own vertical scale.</p>
+        <div class="dashboard-grid">
+          <section class="dashboard-card" aria-labelledby="dashboard-a1c-heading">
+            <h3 id="dashboard-a1c-heading">Hemoglobin A1c</h3>
+            <p id="dashboard-a1c-value" class="dashboard-result">Loading…</p>
+            <time id="dashboard-a1c-date"></time>
+          </section>
+          <section class="dashboard-card" aria-labelledby="dashboard-lipid-heading">
+            <h3 id="dashboard-lipid-heading">Lipid panel</h3>
+            <p id="dashboard-lipid-date"></p>
+            <dl>
+              <div><dt>Total cholesterol</dt><dd id="dashboard-total-cholesterol">Loading…</dd></div>
+              <div><dt>HDL</dt><dd id="dashboard-hdl">Loading…</dd></div>
+              <div><dt>LDL</dt><dd id="dashboard-ldl">Loading…</dd></div>
+              <div><dt>Triglycerides</dt><dd id="dashboard-triglycerides">Loading…</dd></div>
+            </dl>
+          </section>
+          <section class="dashboard-card" aria-labelledby="dashboard-fasting-heading">
+            <h3 id="dashboard-fasting-heading">Fasting blood sugar</h3>
+            <p id="dashboard-fasting-value" class="dashboard-result">Loading…</p>
+            <time id="dashboard-fasting-date"></time>
+          </section>
+        </div>
+        <section aria-labelledby="dashboard-trend-heading">
+          <h3 id="dashboard-trend-heading">Recent trends</h3>
+          <p>Lines show change within each test type. Values are not compared between tests.</p>
+          <p id="dashboard-chart-empty" hidden>No dated A1c, lipid, or fasting blood sugar results are available to chart.</p>
+          <div id="dashboard-chart-frame" class="dashboard-chart-frame" hidden>
+            <svg id="dashboard-chart" class="dashboard-chart" viewBox="0 0 720 480" role="img" aria-labelledby="dashboard-chart-title dashboard-chart-description">
+              <title id="dashboard-chart-title">Recent A1c, lipid, and fasting blood sugar trends</title>
+              <desc id="dashboard-chart-description">Each test is drawn in its own labeled band with its own vertical scale. Dates are shared horizontally.</desc>
+              <g id="dashboard-chart-content"></g>
+            </svg>
+          </div>
+          <table id="dashboard-trend-table" hidden>
+            <caption>Recent dated results used in the trend chart</caption>
+            <thead><tr><th scope="col">Test</th><th scope="col">Date</th><th scope="col">Result</th></tr></thead>
+            <tbody id="dashboard-trend-table-body"></tbody>
+          </table>
         </section>
       </section>
       <section id="social-history-panel" role="tabpanel" aria-labelledby="social-history-tab" tabindex="0" hidden>
@@ -215,12 +274,17 @@
         return requestObservations(client, patientId)
           .then(function (observations) {
             renderRecentResults(observations);
+            renderHealthDashboard(observations);
             document.getElementById("loading").hidden = true;
           })
           .catch(function () {
             document.getElementById("loading").hidden = true;
             showError("We could not load your results. Your patient identity is still shown.");
             renderRecentResults([]);
+            renderHealthDashboard([]);
+            document.getElementById("social-history-status").textContent = "We could not load social history. Please try again later.";
+            document.getElementById("dashboard-chart-empty").textContent = "We could not load these trends. Please try again later.";
+            document.getElementById("dashboard-chart-empty").hidden = false;
             document.getElementById("empty-state").hidden = true;
           });
       }).catch(function () {
@@ -232,7 +296,7 @@
     // This requests only the specified LOINC Observation codes for the authorized patient and follows any result pages.
     // It reads Bundle entry resources and their Observation.code and component.code fields; the student should see matching results only.
     async function requestObservations(client, patientId) {
-      var requestedCodes = ["8302-2", "85354-9", "8480-6", "8462-4", "2085-9", "13457-7", "1558-6", "2345-7", "29762-2"];
+      var requestedCodes = ["8302-2", "85354-9", "8480-6", "8462-4", "2085-9", "13457-7", "1558-6", "2345-7", "29762-2", "4548-4", "24331-1", "2093-3", "2571-8"];
       var query = new URLSearchParams();
       query.set("patient", patientId);
       query.set("code", requestedCodes.map(function (code) { return "http://loinc.org|" + code; }).join(","));
@@ -258,10 +322,10 @@
     // This checks Observation.code and blood-pressure component.code against the requested LOINC codes.
     // The student should see only height, blood pressure, HDL, LDL, fasting blood sugar, and glucose, even if a server returns extra bundle entries.
     function isRequestedObservation(observation) {
-      var allowed = ["8302-2", "85354-9", "8480-6", "8462-4", "2085-9", "13457-7", "1558-6", "2345-7", "29762-2"];
+      var allowed = ["8302-2", "85354-9", "8480-6", "8462-4", "2085-9", "13457-7", "1558-6", "2345-7", "29762-2", "4548-4", "24331-1", "2093-3", "2571-8"];
       if (codeMatches(observation.code, allowed)) return true;
       return (observation.component || []).some(function (component) {
-        return codeMatches(component.code, ["8480-6", "8462-4"]);
+        return codeMatches(component.code, ["8480-6", "8462-4", "2085-9", "13457-7", "2093-3", "2571-8"]);
       });
     }
 
@@ -343,6 +407,181 @@
         dateNode.textContent = "";
         dateNode.removeAttribute("datetime");
       }
+    }
+
+    // This summarizes the signed-in patient's latest A1c, lipid panel components, and fasting blood sugar, then draws dated trends.
+    // It reads Observation.code, component.code, valueQuantity, effectiveDateTime, and issued; the student should see recent values, dates, or clear empty states.
+    function renderHealthDashboard(observations) {
+      var metrics = [
+        { code: "4548-4", label: "Hemoglobin A1c", kind: "a1c", output: "dashboard-a1c-value", dateOutput: "dashboard-a1c-date" },
+        { code: "2093-3", label: "Total cholesterol", kind: "cholesterol", output: "dashboard-total-cholesterol" },
+        { code: "2085-9", label: "HDL", kind: "hdl", output: "dashboard-hdl" },
+        { code: "13457-7", label: "LDL", kind: "ldl", output: "dashboard-ldl" },
+        { code: "2571-8", label: "Triglycerides", kind: "triglycerides", output: "dashboard-triglycerides" },
+        { code: "1558-6", label: "Fasting blood sugar", kind: "fasting", output: "dashboard-fasting-value", dateOutput: "dashboard-fasting-date" }
+      ];
+      var measuredSeries = metrics.map(function (metric) {
+        var measurements = measurementsForCode(observations, metric.code);
+        var latest = measurements.slice().sort(function (a, b) {
+          return observationTime(b.observation) - observationTime(a.observation);
+        })[0];
+        var output = document.getElementById(metric.output);
+        var display = latest ? quantityText(latest.quantity) : "Not recorded";
+        output.textContent = display;
+        if (metric.dateOutput) {
+          var dateNode = document.getElementById(metric.dateOutput);
+          var date = latest && (latest.observation.effectiveDateTime || latest.observation.issued);
+          dateNode.textContent = date ? "Result date: " + formatDate(date) : "";
+          if (date) dateNode.setAttribute("datetime", date);
+          else dateNode.removeAttribute("datetime");
+        }
+        return {
+          label: metric.label,
+          kind: metric.kind,
+          readings: measurements.map(function (measurement) {
+            var date = measurement.observation.effectiveDateTime || measurement.observation.issued;
+            return { value: Number(measurement.quantity.value), unit: measurement.quantity.unit || measurement.quantity.code || "", date: date, time: observationTime(measurement.observation) };
+          }).filter(function (reading) {
+            return Number.isFinite(reading.value) && reading.date && reading.time > 0;
+          }).sort(function (a, b) { return a.time - b.time; }).slice(-10)
+        };
+      });
+
+      var lipidPanel = latestForCode(observations, "24331-1");
+      var lipidPanelDate = document.getElementById("dashboard-lipid-date");
+      var lipidDate = lipidPanel && (lipidPanel.effectiveDateTime || lipidPanel.issued);
+      if (lipidDate) {
+        lipidPanelDate.textContent = "Panel date: " + formatDate(lipidDate);
+        lipidPanelDate.setAttribute("datetime", lipidDate);
+      } else {
+        lipidPanelDate.textContent = "Recent available components shown";
+        lipidPanelDate.removeAttribute("datetime");
+      }
+
+      var chartContent = document.getElementById("dashboard-chart-content");
+      var tableBody = document.getElementById("dashboard-trend-table-body");
+      var chartFrame = document.getElementById("dashboard-chart-frame");
+      var chartTable = document.getElementById("dashboard-trend-table");
+      var empty = document.getElementById("dashboard-chart-empty");
+      var svgNamespace = "http://www.w3.org/2000/svg";
+      chartContent.textContent = "";
+      tableBody.textContent = "";
+
+      var chartSeries = measuredSeries.map(function (series) {
+        return { label: series.label, kind: series.kind, readings: series.readings };
+      });
+      var allReadings = [];
+      chartSeries.forEach(function (series) {
+        series.readings.forEach(function (reading) { allReadings.push({ series: series, reading: reading }); });
+      });
+      if (!allReadings.length) {
+        chartFrame.hidden = true;
+        chartTable.hidden = true;
+        empty.hidden = false;
+        return;
+      }
+      empty.hidden = true;
+      chartFrame.hidden = false;
+      chartTable.hidden = false;
+
+      var firstTime = Math.min.apply(null, allReadings.map(function (item) { return item.reading.time; }));
+      var lastTime = Math.max.apply(null, allReadings.map(function (item) { return item.reading.time; }));
+      var xStart = 190;
+      var xEnd = 700;
+      var bandHeight = 72;
+      chartSeries.forEach(function (series, index) {
+        var top = 14 + index * bandHeight;
+        var bottom = top + 44;
+        var label = document.createElementNS(svgNamespace, "text");
+        label.setAttribute("x", "8");
+        label.setAttribute("y", String(top + 25));
+        label.textContent = series.label;
+        chartContent.appendChild(label);
+        if (!series.readings.length) return;
+
+        var values = series.readings.map(function (reading) { return reading.value; });
+        var minValue = Math.min.apply(null, values);
+        var maxValue = Math.max.apply(null, values);
+        var points = series.readings.map(function (reading) {
+          var x = lastTime === firstTime ? (xStart + xEnd) / 2 : xStart + ((reading.time - firstTime) / (lastTime - firstTime)) * (xEnd - xStart);
+          var y = maxValue === minValue ? (top + bottom) / 2 : bottom - ((reading.value - minValue) / (maxValue - minValue)) * (bottom - top);
+          return { x: x, y: y, reading: reading };
+        });
+        if (points.length > 1) {
+          var line = document.createElementNS(svgNamespace, "polyline");
+          line.setAttribute("points", points.map(function (point) { return point.x.toFixed(1) + "," + point.y.toFixed(1); }).join(" "));
+          chartContent.appendChild(line);
+        }
+        points.forEach(function (point) {
+          var marker = document.createElementNS(svgNamespace, "circle");
+          marker.setAttribute("cx", point.x.toFixed(1));
+          marker.setAttribute("cy", point.y.toFixed(1));
+          marker.setAttribute("r", "4");
+          var title = document.createElementNS(svgNamespace, "title");
+          title.textContent = series.label + ": " + point.reading.value + (point.reading.unit ? " " + point.reading.unit : "") + ", " + formatDate(point.reading.date);
+          marker.appendChild(title);
+          chartContent.appendChild(marker);
+        });
+      });
+
+      var axis = document.createElementNS(svgNamespace, "line");
+      axis.setAttribute("class", "dashboard-axis");
+      axis.setAttribute("x1", String(xStart));
+      axis.setAttribute("x2", String(xEnd));
+      axis.setAttribute("y1", "455");
+      axis.setAttribute("y2", "455");
+      chartContent.appendChild(axis);
+      [new Date(firstTime), new Date(lastTime)].forEach(function (date, index) {
+        var tick = document.createElementNS(svgNamespace, "text");
+        tick.setAttribute("x", index === 0 ? String(xStart) : String(xEnd));
+        tick.setAttribute("y", "475");
+        tick.setAttribute("text-anchor", index === 0 ? "start" : "end");
+        tick.textContent = date.toLocaleDateString();
+        chartContent.appendChild(tick);
+      });
+
+      allReadings.sort(function (a, b) { return a.reading.time - b.reading.time; }).forEach(function (item) {
+        var row = document.createElement("tr");
+        var test = document.createElement("th");
+        test.scope = "row";
+        test.textContent = item.series.label;
+        var dateCell = document.createElement("td");
+        var time = document.createElement("time");
+        time.dateTime = item.reading.date;
+        time.textContent = formatDate(item.reading.date);
+        dateCell.appendChild(time);
+        var result = document.createElement("td");
+        result.textContent = String(item.reading.value) + (item.reading.unit ? " " + item.reading.unit : "");
+        row.appendChild(test);
+        row.appendChild(dateCell);
+        row.appendChild(result);
+        tableBody.appendChild(row);
+      });
+    }
+
+    // This returns matching standalone Observation values and matching components from lipid panel Observations.
+    // It reads Observation.code, component.code, and valueQuantity; the student should see available measurements whether a server returns panels or separate rows.
+    function measurementsForCode(observations, code) {
+      var matches = [];
+      observations.forEach(function (observation) {
+        if (codeMatches(observation.code, [code]) && observation.valueQuantity) {
+          matches.push({ observation: observation, quantity: observation.valueQuantity });
+        }
+        (observation.component || []).forEach(function (component) {
+          if (codeMatches(component.code, [code]) && component.valueQuantity) {
+            matches.push({ observation: observation, quantity: component.valueQuantity });
+          }
+        });
+      });
+      return matches;
+    }
+
+    // This formats a FHIR Quantity as a number and unit, or a clear fallback when the value is absent.
+    // It reads valueQuantity.value, unit, and code; the student should see the result with its available unit.
+    function quantityText(quantity) {
+      return quantity && quantity.value != null
+        ? String(quantity.value) + (quantity.unit || quantity.code ? " " + (quantity.unit || quantity.code) : "")
+        : "Not recorded";
     }
 
     // This builds a patient-scoped visual trend from glucose Observations already requested for the signed-in patient.
