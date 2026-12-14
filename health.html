@@ -23,6 +23,14 @@
     .book-icon { flex: 0 0 auto; width: 2rem; height: 2rem; color: #174f73; }
     .education-card p { margin-bottom: 0; }
     .education-card a { font-weight: 650; }
+    .support-resources { margin-top: 1.75rem; }
+    .resource-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); gap: 1rem; }
+    .resource-card { min-width: 0; padding: 1rem; border: 1px solid #c8d1da; border-radius: 0.5rem; }
+    .resource-heading { display: flex; align-items: center; gap: 0.65rem; }
+    .resource-heading h3 { margin: 0; font-size: 1.05rem; }
+    .resource-icon { flex: 0 0 auto; width: 2rem; height: 2rem; color: #174f73; }
+    .resource-card p { margin-bottom: 0.5rem; }
+    .resource-card a { font-weight: 650; }
     @media (max-width: 30rem) { main { padding: 1rem; } }
   </style>
 </head>
@@ -67,6 +75,44 @@
       </div>
       <p>Explore diabetes education programs and resources to support your health journey.</p>
       <p><a href="https://diabetes.org/tools-resources/diabetes-education-programs" target="_blank" rel="noopener noreferrer">Explore diabetes education programs at the American Diabetes Association</a></p>
+    </section>
+    <section class="support-resources" aria-labelledby="support-resources-heading">
+      <h2 id="support-resources-heading">Care and support resources</h2>
+      <div class="resource-grid">
+        <article class="resource-card">
+          <div class="resource-heading">
+            <svg class="resource-icon" aria-hidden="true" focusable="false" viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg">
+              <path d="M11 4h10v4l2 2v16a2 2 0 0 1-2 2H11a2 2 0 0 1-2-2V10l2-2V4Z" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="2"/>
+              <path d="M11 8h10M16 13v8m-4-4h8" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="2"/>
+            </svg>
+            <h3>Order Prescriptions</h3>
+          </div>
+          <p>Manage prescription orders through Walgreens Pharmacy.</p>
+          <p><a href="https://www.walgreens.com/topic/pharmacy.jsp" target="_blank" rel="noopener noreferrer">Visit Walgreens Pharmacy</a></p>
+        </article>
+        <article class="resource-card">
+          <div class="resource-heading">
+            <svg class="resource-icon" aria-hidden="true" focusable="false" viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg">
+              <path d="M9 5h14a2 2 0 0 1 2 2v18a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Z" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="2"/>
+              <path d="M12 8h8M14 23h4" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="2"/>
+            </svg>
+            <h3>Caregiver Support</h3>
+          </div>
+          <p>Open the Kaiser Permanente member support and messaging portal.</p>
+          <p><a href="https://identityauth.kaiserpermanente.org/as/authorization.oauth2?response_type=code&amp;client_id=KPORGOauthClientPAWebSessionV1&amp;redirect_uri=https%3A%2F%2Fhealthy.kaiserpermanente.org%2Fpa%2Foidc%2Fcb&amp;state=eyJ6aXAiOiJERUYiLCJhbGciOiJkaXIiLCJlbmMiOiJBMTI4Q0JDLUhTMjU2Iiwia2lkIjoiZGM1d1ZUcTlwOUcycUlpTkJja0lEU1hDd3FnIiwic3VmZml4IjoiOVU4VFpTLjE3OTcyMTQ5NzAifQ..fkeBdT5EEgK4MMO-jJuNVA.dU9lwIyt-HINTVsUASkQDL6qmSmrqU7U-1tnnU3CIp9E0Aa1x0LGhpKeDA13hcpmR6pj2D38SDFIuN0IJF2nD6to7eEorYl1_Y4TUkzFgZLAycc1iXg7YHGfC9Go8gzz7pPaRib4wBDMJb4fMZHgkTCiJ8hs9NpT_tsLZEcWLb0.TZHw_E-Vl1IWLOU7lXMCWQ&amp;nonce=kx35jwGNrBflyJ7kN1hSFvxopqnQxRPOdAjPgyyGAKg&amp;scope=openid&amp;vnd_pi_requested_resource=https%3A%2F%2Fhealthy.kaiserpermanente.org%2Fsecure%2Fmessages%3Fkp_shortcut_referrer%3Dkp.org%2Fmessages&amp;vnd_pi_application_name=KPORG_HEALTHY_AEMandPortal&amp;bm=true" target="_blank" rel="noopener noreferrer">Open Kaiser Permanente support</a></p>
+        </article>
+        <article class="resource-card">
+          <div class="resource-heading">
+            <svg class="resource-icon" aria-hidden="true" focusable="false" viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg">
+              <path d="M4 26 13 15l5 6 4-5 6 10H4Z" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/>
+              <path d="m20 8 1 2.5 2.5 1-2.5 1L20 15l-1-2.5-2.5-1 2.5-1L20 8Z" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="1.5"/>
+            </svg>
+            <h3>Patient Goals</h3>
+          </div>
+          <p>Explore blood sugar checking guidance to help plan goals with your care team.</p>
+          <p><a href="https://diabetes.org/living-with-diabetes/treatment-care/checking-your-blood-sugar" target="_blank" rel="noopener noreferrer">Review blood sugar guidance at the American Diabetes Association</a></p>
+        </article>
+      </div>
     </section>
     <p><a href="./">Back to the app</a></p>
   </main>
