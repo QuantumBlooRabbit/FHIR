@@ -3,17 +3,22 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Patient record | SMART Patient App</title>
+  <title>Patient Care Summary | SMART Patient App</title>
   <script src="https://cdn.jsdelivr.net/npm/fhirclient@3.0.1/bundle/fhir-client.js"></script>
   <style>
     :root { color-scheme: light; font-family: system-ui, sans-serif; line-height: 1.5; }
     body { margin: 0; padding: 1rem; color: #17212b; background: #f5f7f9; }
     main { box-sizing: border-box; max-width: 48rem; margin: 0 auto; padding: clamp(1rem, 4vw, 2rem); background: #fff; border: 1px solid #c8d1da; border-radius: 0.75rem; }
     h1 { margin-top: 0; font-size: clamp(1.6rem, 6vw, 2.2rem); }
+    .page-title { display: flex; align-items: center; gap: 0.65rem; }
+    .lightbulb-icon { flex: 0 0 auto; width: 2rem; height: 2rem; color: #805500; }
     h2 { margin-top: 1.75rem; font-size: 1.25rem; }
     a { color: #064f8c; }
-    .tab-list { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 1.5rem 0 0; padding: 0; border-bottom: 2px solid #62717f; list-style: none; }
-    .tab-button { min-height: 2.75rem; padding: 0.6rem 1rem; border: 1px solid #62717f; border-bottom: 0; border-radius: 0.4rem 0.4rem 0 0; color: #17212b; background: #f5f7f9; font: inherit; font-weight: 650; cursor: pointer; }
+    .record-tabs-layout { display: grid; grid-template-columns: minmax(10rem, 12rem) minmax(0, 1fr); gap: 1.25rem; margin-top: 1.5rem; }
+    .tab-list { display: flex; flex-direction: column; align-items: stretch; gap: 0.4rem; margin: 0; padding: 0; border-inline-end: 2px solid #62717f; list-style: none; }
+    .tab-button { min-height: 2.75rem; padding: 0.6rem 0.85rem; border: 1px solid #62717f; border-inline-end: 0; border-radius: 0.4rem 0 0 0.4rem; color: #17212b; background: #f5f7f9; font: inherit; font-weight: 650; text-align: left; cursor: pointer; }
+    .record-panels { min-width: 0; }
+    .record-panels > [role="tabpanel"] { min-width: 0; }
     .tab-button[aria-selected="true"] { color: #fff; background: #174f73; border-color: #174f73; }
     .tab-button:focus-visible { outline: 3px solid #8a3d00; outline-offset: 2px; }
     .overview-card { margin-top: 1rem; padding: 1rem; border: 1px solid #c8d1da; border-radius: 0.4rem; }
@@ -62,6 +67,12 @@
     @media (max-width: 45rem) {
       .blood-sugar-layout { grid-template-columns: 1fr; }
     }
+    @media (max-width: 36rem) {
+      .record-tabs-layout { grid-template-columns: 1fr; gap: 0.75rem; }
+      .tab-list { border-inline-end: 0; border-bottom: 2px solid #62717f; }
+      .tab-button { border: 1px solid #62717f; border-radius: 0.4rem; }
+      .tab-button[aria-selected="true"] { border-color: #174f73; }
+    }
     @media (max-width: 30rem) {
       .identity, .results > div { grid-template-columns: 1fr; gap: 0.15rem; }
       .identity dd { margin-bottom: 0.5rem; }
@@ -70,7 +81,13 @@
 </head>
 <body>
   <main>
-    <h1>Patient record</h1>
+    <h1 class="page-title">
+      <svg class="lightbulb-icon" aria-hidden="true" focusable="false" viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg">
+        <path d="M11 23.5h10M12.5 27h7M10.1 18.8A9 9 0 1 1 21.9 18.8c-1.2 1-1.8 2.2-1.9 3.7h-8c-.1-1.5-.7-2.7-1.9-3.7Z" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/>
+        <path d="M16 2v2M4.8 6.8l1.4 1.4M27.2 6.8l-1.4 1.4" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="2"/>
+      </svg>
+      <span>Patient Care Summary</span>
+    </h1>
 
     <section id="signed-out" aria-labelledby="welcome-heading">
       <h2 id="welcome-heading">Welcome</h2>
@@ -94,12 +111,14 @@
           <dt>Age</dt><dd id="patient-age">Loading…</dd>
         </dl>
       </section>
-      <div role="tablist" aria-label="Patient record sections" class="tab-list">
+      <div class="record-tabs-layout">
+      <div role="tablist" aria-orientation="vertical" aria-label="Patient record sections" class="tab-list">
         <button type="button" role="tab" id="overview-tab" class="tab-button" aria-selected="true" aria-controls="overview-panel" tabindex="0">Health overview</button>
         <button type="button" role="tab" id="dashboard-tab" class="tab-button" aria-selected="false" aria-controls="dashboard-panel" tabindex="-1">Dashboard</button>
         <button type="button" role="tab" id="results-tab" class="tab-button" aria-selected="false" aria-controls="results-panel" tabindex="-1">Recent results</button>
         <button type="button" role="tab" id="social-history-tab" class="tab-button" aria-selected="false" aria-controls="social-history-panel" tabindex="-1">Social History</button>
       </div>
+      <div class="record-panels">
       <section id="overview-panel" role="tabpanel" aria-labelledby="overview-tab" tabindex="0">
         <h2>Health overview</h2>
         <section class="overview-card" aria-labelledby="diagnosis-heading">
@@ -207,6 +226,8 @@
         </ol>
       </section>
       </section>
+      </div>
+      </div>
       <p><a href="./" id="sign-out">Sign out</a></p>
     </section>
   </main>
@@ -225,7 +246,7 @@
         });
     }
 
-    // This switches between the Health overview and Recent results panels and supports standard arrow, Home, and End keyboard navigation.
+    // This switches between the record panels and supports vertical arrow, Home, and End keyboard navigation.
     // It reads each tab button's aria-controls target; the student should see the selected panel and be able to use the tabs without a mouse.
     function setupRecordTabs() {
       var tabs = Array.prototype.slice.call(document.querySelectorAll('[role="tab"]'));
@@ -233,8 +254,8 @@
         tab.addEventListener("click", function () { activateRecordTab(index); });
         tab.addEventListener("keydown", function (event) {
           var nextIndex = index;
-          if (event.key === "ArrowRight") nextIndex = (index + 1) % tabs.length;
-          else if (event.key === "ArrowLeft") nextIndex = (index + tabs.length - 1) % tabs.length;
+          if (event.key === "ArrowDown") nextIndex = (index + 1) % tabs.length;
+          else if (event.key === "ArrowUp") nextIndex = (index + tabs.length - 1) % tabs.length;
           else if (event.key === "Home") nextIndex = 0;
           else if (event.key === "End") nextIndex = tabs.length - 1;
           else return;
