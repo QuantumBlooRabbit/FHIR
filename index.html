@@ -14,7 +14,10 @@
     .lightbulb-icon { flex: 0 0 auto; width: 2rem; height: 2rem; color: #805500; }
     h2 { margin-top: 1.75rem; font-size: 1.25rem; }
     a { color: #064f8c; }
-    .record-tabs-layout { display: grid; grid-template-columns: minmax(10rem, 12rem) minmax(0, 1fr); gap: 1.25rem; margin-top: 1.5rem; }
+    .patient-summary-box { margin: 1.25rem 0; padding: 1rem; border: 1px solid #c8d1da; border-radius: 0.65rem; background: #f9fbfc; }
+    .patient-summary-box h2 { margin-top: 0; }
+    .patient-summary-box h3 { margin-top: 1rem; }
+    .record-tabs-layout { display: grid; grid-template-columns: minmax(10rem, 12rem) minmax(0, 1fr); gap: 1.25rem; margin-top: 1rem; padding: 1rem; border: 1px solid #c8d1da; border-radius: 0.65rem; background: #fff; }
     .tab-list { display: flex; flex-direction: column; align-items: stretch; gap: 0.4rem; margin: 0; padding: 0; border-inline-end: 2px solid #62717f; list-style: none; }
     .tab-button { display: flex; align-items: center; gap: 0.65rem; min-height: 2.75rem; padding: 0.6rem 0.85rem; border: 1px solid #62717f; border-inline-end: 0; border-radius: 0.4rem 0 0 0.4rem; color: #17212b; background: #f5f7f9; font: inherit; font-weight: 650; text-align: left; cursor: pointer; }
     .tab-icon { flex: 0 0 auto; width: 1.25rem; height: 1.25rem; }
@@ -100,17 +103,19 @@
     </section>
 
     <section id="record" aria-labelledby="record-heading" hidden>
-      <h2 id="record-heading">Your record</h2>
+      <section class="patient-summary-box" aria-labelledby="record-heading">
+      <h2 id="record-heading">Patient summary</h2>
       <p id="loading" role="status" aria-live="polite">Loading your patient record…</p>
       <p id="error" class="message" role="alert" hidden></p>
       <section aria-labelledby="identity-heading">
-        <h2 id="identity-heading">Patient</h2>
+        <h3 id="identity-heading">Patient</h3>
         <dl class="identity">
           <dt>Name</dt><dd id="patient-name">Loading…</dd>
           <dt>Gender</dt><dd id="patient-gender">Loading…</dd>
           <dt>Birth date</dt><dd id="patient-birth-date">Loading…</dd>
           <dt>Age</dt><dd id="patient-age">Loading…</dd>
         </dl>
+      </section>
       </section>
       <div class="record-tabs-layout">
       <div role="tablist" aria-orientation="vertical" aria-label="Patient record sections" class="tab-list">
