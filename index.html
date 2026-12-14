@@ -16,7 +16,8 @@
     a { color: #064f8c; }
     .record-tabs-layout { display: grid; grid-template-columns: minmax(10rem, 12rem) minmax(0, 1fr); gap: 1.25rem; margin-top: 1.5rem; }
     .tab-list { display: flex; flex-direction: column; align-items: stretch; gap: 0.4rem; margin: 0; padding: 0; border-inline-end: 2px solid #62717f; list-style: none; }
-    .tab-button { min-height: 2.75rem; padding: 0.6rem 0.85rem; border: 1px solid #62717f; border-inline-end: 0; border-radius: 0.4rem 0 0 0.4rem; color: #17212b; background: #f5f7f9; font: inherit; font-weight: 650; text-align: left; cursor: pointer; }
+    .tab-button { display: flex; align-items: center; gap: 0.65rem; min-height: 2.75rem; padding: 0.6rem 0.85rem; border: 1px solid #62717f; border-inline-end: 0; border-radius: 0.4rem 0 0 0.4rem; color: #17212b; background: #f5f7f9; font: inherit; font-weight: 650; text-align: left; cursor: pointer; }
+    .tab-icon { flex: 0 0 auto; width: 1.25rem; height: 1.25rem; }
     .record-panels { min-width: 0; }
     .record-panels > [role="tabpanel"] { min-width: 0; }
     .tab-button[aria-selected="true"] { color: #fff; background: #174f73; border-color: #174f73; }
@@ -113,10 +114,19 @@
       </section>
       <div class="record-tabs-layout">
       <div role="tablist" aria-orientation="vertical" aria-label="Patient record sections" class="tab-list">
-        <button type="button" role="tab" id="overview-tab" class="tab-button" aria-selected="true" aria-controls="overview-panel" tabindex="0">Health overview</button>
+        <button type="button" role="tab" id="overview-tab" class="tab-button" aria-selected="true" aria-controls="overview-panel" tabindex="0">
+          <svg class="tab-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><circle cx="12" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 21a8 8 0 0 1 16 0" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="2"/></svg>
+          <span>Health overview</span>
+        </button>
         <button type="button" role="tab" id="dashboard-tab" class="tab-button" aria-selected="false" aria-controls="dashboard-panel" tabindex="-1">Dashboard</button>
-        <button type="button" role="tab" id="results-tab" class="tab-button" aria-selected="false" aria-controls="results-panel" tabindex="-1">Recent results</button>
-        <button type="button" role="tab" id="social-history-tab" class="tab-button" aria-selected="false" aria-controls="social-history-panel" tabindex="-1">Social History</button>
+        <button type="button" role="tab" id="results-tab" class="tab-button" aria-selected="false" aria-controls="results-panel" tabindex="-1">
+          <svg class="tab-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M4 19V5m0 14h16M7 15l4-4 3 2 5-7" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/><circle cx="7" cy="15" r="1" fill="currentColor"/><circle cx="11" cy="11" r="1" fill="currentColor"/><circle cx="14" cy="13" r="1" fill="currentColor"/><circle cx="19" cy="6" r="1" fill="currentColor"/></svg>
+          <span>Recent results</span>
+        </button>
+        <button type="button" role="tab" id="social-history-tab" class="tab-button" aria-selected="false" aria-controls="social-history-panel" tabindex="-1">
+          <svg class="tab-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><rect x="9" y="3" width="6" height="12" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3m-4 0h8" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="2"/></svg>
+          <span>Social History</span>
+        </button>
       </div>
       <div class="record-panels">
       <section id="overview-panel" role="tabpanel" aria-labelledby="overview-tab" tabindex="0">
@@ -124,6 +134,23 @@
         <section class="overview-card" aria-labelledby="diagnosis-heading">
           <h3 id="diagnosis-heading">Diagnosis</h3>
           <p>Diagnosis information is not available in this view.</p>
+        </section>
+        <section aria-labelledby="dashboard-trend-heading">
+          <h3 id="dashboard-trend-heading">Recent trends</h3>
+          <p>Lines show change within each test type. Values are not compared between tests.</p>
+          <p id="dashboard-chart-empty" hidden>No dated A1c, lipid, or fasting blood sugar results are available to chart.</p>
+          <div id="dashboard-chart-frame" class="dashboard-chart-frame" hidden>
+            <svg id="dashboard-chart" class="dashboard-chart" viewBox="0 0 720 480" role="img" aria-labelledby="dashboard-chart-title dashboard-chart-description">
+              <title id="dashboard-chart-title">Recent A1c, lipid, and fasting blood sugar trends</title>
+              <desc id="dashboard-chart-description">Each test is drawn in its own labeled band with its own vertical scale. Dates are shared horizontally.</desc>
+              <g id="dashboard-chart-content"></g>
+            </svg>
+          </div>
+          <table id="dashboard-trend-table" hidden>
+            <caption>Recent dated results used in the trend chart</caption>
+            <thead><tr><th scope="col">Test</th><th scope="col">Date</th><th scope="col">Result</th></tr></thead>
+            <tbody id="dashboard-trend-table-body"></tbody>
+          </table>
         </section>
       </section>
       <section id="dashboard-panel" role="tabpanel" aria-labelledby="dashboard-tab" tabindex="0" hidden>
@@ -151,23 +178,7 @@
             <time id="dashboard-fasting-date"></time>
           </section>
         </div>
-        <section aria-labelledby="dashboard-trend-heading">
-          <h3 id="dashboard-trend-heading">Recent trends</h3>
-          <p>Lines show change within each test type. Values are not compared between tests.</p>
-          <p id="dashboard-chart-empty" hidden>No dated A1c, lipid, or fasting blood sugar results are available to chart.</p>
-          <div id="dashboard-chart-frame" class="dashboard-chart-frame" hidden>
-            <svg id="dashboard-chart" class="dashboard-chart" viewBox="0 0 720 480" role="img" aria-labelledby="dashboard-chart-title dashboard-chart-description">
-              <title id="dashboard-chart-title">Recent A1c, lipid, and fasting blood sugar trends</title>
-              <desc id="dashboard-chart-description">Each test is drawn in its own labeled band with its own vertical scale. Dates are shared horizontally.</desc>
-              <g id="dashboard-chart-content"></g>
-            </svg>
-          </div>
-          <table id="dashboard-trend-table" hidden>
-            <caption>Recent dated results used in the trend chart</caption>
-            <thead><tr><th scope="col">Test</th><th scope="col">Date</th><th scope="col">Result</th></tr></thead>
-            <tbody id="dashboard-trend-table-body"></tbody>
-          </table>
-        </section>
+
       </section>
       <section id="social-history-panel" role="tabpanel" aria-labelledby="social-history-tab" tabindex="0" hidden>
         <h2>Social History</h2>
@@ -387,7 +398,7 @@
       var pressureValue = "Not recorded";
       if (systolicQuantity && systolicQuantity.value != null && diastolicQuantity && diastolicQuantity.value != null) {
         var unit = systolicQuantity.unit || diastolicQuantity.unit || "";
-        pressureValue = String(systolicQuantity.value) + "/" + String(diastolicQuantity.value) + (unit ? " " + unit : "");
+        pressureValue = formatResultNumber(systolicQuantity.value) + "/" + formatResultNumber(diastolicQuantity.value) + (unit ? " " + unit : "");
       }
       renderValue("blood-pressure", pressureValue, pressureSource);
 
@@ -413,9 +424,9 @@
         value = note.valueCodeableConcept.text || ((note.valueCodeableConcept.coding || [])
           .map(function (coding) { return coding.display; }).filter(Boolean).join(", "));
       } else if (note.valueBoolean != null) value = note.valueBoolean ? "Yes" : "No";
-      else if (note.valueInteger != null) value = String(note.valueInteger);
+      else if (note.valueInteger != null) value = formatResultNumber(note.valueInteger);
       else if (note.valueQuantity && note.valueQuantity.value != null) {
-        value = String(note.valueQuantity.value)
+        value = formatResultNumber(note.valueQuantity.value)
           + (note.valueQuantity.unit || note.valueQuantity.code ? " " + (note.valueQuantity.unit || note.valueQuantity.code) : "");
       } else if (note.valueDateTime || note.valueTime) value = note.valueDateTime || note.valueTime;
       status.textContent = value || "A social history note is present, but it has no displayable value.";
@@ -539,7 +550,7 @@
           marker.setAttribute("cy", point.y.toFixed(1));
           marker.setAttribute("r", "4");
           var title = document.createElementNS(svgNamespace, "title");
-          title.textContent = series.label + ": " + point.reading.value + (point.reading.unit ? " " + point.reading.unit : "") + ", " + formatDate(point.reading.date);
+          title.textContent = series.label + ": " + formatResultNumber(point.reading.value) + (point.reading.unit ? " " + point.reading.unit : "") + ", " + formatDate(point.reading.date);
           marker.appendChild(title);
           chartContent.appendChild(marker);
         });
@@ -572,7 +583,7 @@
         time.textContent = formatDate(item.reading.date);
         dateCell.appendChild(time);
         var result = document.createElement("td");
-        result.textContent = String(item.reading.value) + (item.reading.unit ? " " + item.reading.unit : "");
+        result.textContent = formatResultNumber(item.reading.value) + (item.reading.unit ? " " + item.reading.unit : "");
         row.appendChild(test);
         row.appendChild(dateCell);
         row.appendChild(result);
@@ -597,11 +608,19 @@
       return matches;
     }
 
+    // This rounds a numeric FHIR result for display without showing more than two decimal places.
+    // It reads the supplied numeric value; the student should see concise results such as 5, 5.2, or 5.23.
+    function formatResultNumber(value) {
+      var number = Number(value);
+      if (!Number.isFinite(number)) return String(value);
+      return number.toFixed(2).replace(/\.?0+$/, "");
+    }
+
     // This formats a FHIR Quantity as a number and unit, or a clear fallback when the value is absent.
     // It reads valueQuantity.value, unit, and code; the student should see the result with its available unit.
     function quantityText(quantity) {
       return quantity && quantity.value != null
-        ? String(quantity.value) + (quantity.unit || quantity.code ? " " + (quantity.unit || quantity.code) : "")
+        ? formatResultNumber(quantity.value) + (quantity.unit || quantity.code ? " " + (quantity.unit || quantity.code) : "")
         : "Not recorded";
     }
 
@@ -749,7 +768,7 @@
           time.textContent = formatDate(item.reading.date);
           dateCell.appendChild(time);
           var valueCell = document.createElement("td");
-          valueCell.textContent = String(item.reading.value)
+          valueCell.textContent = formatResultNumber(item.reading.value)
             + (item.reading.unit ? " " + item.reading.unit : "");
           row.appendChild(testCell);
           row.appendChild(dateCell);
@@ -789,7 +808,7 @@
     // It reads valueQuantity.value, valueQuantity.unit, effectiveDateTime, and issued; the student should see a number, unit, and date when present.
     function renderQuantity(id, quantity, observation) {
       var value = quantity && quantity.value != null
-        ? String(quantity.value) + (quantity.unit ? " " + quantity.unit : "")
+        ? formatResultNumber(quantity.value) + (quantity.unit ? " " + quantity.unit : "")
         : "Not recorded";
       renderValue(id, value, observation);
     }
