@@ -6,29 +6,56 @@
   <title>Health Check | SMART Patient App</title>
   <script src="https://cdn.jsdelivr.net/npm/fhirclient@3.0.1/bundle/fhir-client.js"></script>
   <style>
-    :root { color-scheme: light; font-family: system-ui, sans-serif; line-height: 1.5; }
-    body { margin: 0; padding: 1rem; color: #17212b; background: #f5f7f9; }
-    main { box-sizing: border-box; max-width: 42rem; margin: 0 auto; padding: clamp(1rem, 4vw, 2rem); background: #fff; border: 1px solid #c8d1da; border-radius: 0.75rem; }
+    :root {
+      color-scheme: light;
+      --page-bg: #f5f7f9;
+      --surface: #fff;
+      --text: #17212b;
+      --muted-text: #3e4b57;
+      --border: #c8d1da;
+      --status-border: #6a7782;
+      --link: #064f8c;
+      --accent: #174f73;
+      --focus: #805500;
+      font-family: system-ui, sans-serif;
+      line-height: 1.5;
+    }
+    :root[data-theme="dark"] {
+      color-scheme: dark;
+      --page-bg: #111820;
+      --surface: #1b2630;
+      --text: #f2f5f7;
+      --muted-text: #c3cdd5;
+      --border: #526270;
+      --status-border: #81909c;
+      --link: #9dccff;
+      --accent: #9dccff;
+      --focus: #ffd166;
+    }
+    body { margin: 0; padding: 1rem; color: var(--text); background: var(--page-bg); }
+    main { box-sizing: border-box; max-width: 42rem; margin: 0 auto; padding: clamp(1rem, 4vw, 2rem); color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: 0.75rem; }
     h1 { margin-top: 0; font-size: clamp(1.6rem, 6vw, 2.2rem); }
     h2 { margin-top: 1.75rem; font-size: 1.25rem; }
     .smile { display: block; width: 7rem; height: 7rem; margin: 1rem auto; }
-    .result { padding: 1rem; border: 1px solid #c8d1da; border-radius: 0.5rem; }
+    .theme-toggle { min-height: 2.75rem; margin: 0 0 1rem; padding: 0.55rem 0.85rem; border: 1px solid var(--border); border-radius: 0.4rem; color: var(--text); background: var(--surface); font: inherit; font-weight: 650; cursor: pointer; }
+    .theme-toggle:focus-visible, a:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+    .result { padding: 1rem; border: 1px solid var(--border); border-radius: 0.5rem; }
     .value { font-size: 1.4rem; font-weight: 700; }
-    time { display: block; margin-top: 0.25rem; color: #3e4b57; }
-    #status { padding: 0.75rem; border: 1px solid #6a7782; border-radius: 0.4rem; }
-    a { color: #064f8c; }
-    .education-card { margin: 1rem 0; padding: 1rem; border: 1px solid #c8d1da; border-radius: 0.5rem; }
+    time { display: block; margin-top: 0.25rem; color: var(--muted-text); }
+    #status { padding: 0.75rem; border: 1px solid var(--status-border); border-radius: 0.4rem; }
+    a { color: var(--link); }
+    .education-card { margin: 1rem 0; padding: 1rem; border: 1px solid var(--border); border-radius: 0.5rem; }
     .education-heading { display: flex; align-items: center; gap: 0.65rem; }
     .education-heading h2 { margin: 0; }
-    .book-icon { flex: 0 0 auto; width: 2rem; height: 2rem; color: #174f73; }
+    .book-icon { flex: 0 0 auto; width: 2rem; height: 2rem; color: var(--accent); }
     .education-card p { margin-bottom: 0; }
     .education-card a { font-weight: 650; }
     .support-resources { margin-top: 1.75rem; }
     .resource-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); gap: 1rem; }
-    .resource-card { min-width: 0; padding: 1rem; border: 1px solid #c8d1da; border-radius: 0.5rem; }
+    .resource-card { min-width: 0; padding: 1rem; border: 1px solid var(--border); border-radius: 0.5rem; }
     .resource-heading { display: flex; align-items: center; gap: 0.65rem; }
     .resource-heading h3 { margin: 0; font-size: 1.05rem; }
-    .resource-icon { flex: 0 0 auto; width: 2rem; height: 2rem; color: #174f73; }
+    .resource-icon { flex: 0 0 auto; width: 2rem; height: 2rem; color: var(--accent); }
     .resource-card p { margin-bottom: 0.5rem; }
     .resource-card a { font-weight: 650; }
     @media (max-width: 30rem) { main { padding: 1rem; } }
@@ -37,6 +64,7 @@
 <body>
   <main>
     <h1>Health Check</h1>
+    <button id="theme-toggle" class="theme-toggle" type="button" aria-pressed="false">Dark color scheme</button>
     <p>Hello.Let's Connect You with Diabetes Resources, and Check your Status </p>
     <svg class="smile" role="img" aria-labelledby="smile-title" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
       <title id="smile-title">Smiling face</title>
@@ -118,6 +146,29 @@
   </main>
 
   <script>
+    // This applies the selected color scheme and optionally saves the choice for the next visit to this page.
+    // It reads the requested light or dark mode; the student should see readable text, links, and surfaces in the chosen scheme.
+    function setColorScheme(theme, rememberChoice) {
+      var selectedTheme = theme === "dark" ? "dark" : "light";
+      document.documentElement.setAttribute("data-theme", selectedTheme);
+      document.getElementById("theme-toggle").setAttribute("aria-pressed", String(selectedTheme === "dark"));
+      if (rememberChoice) {
+        try { localStorage.setItem("health-page-theme", selectedTheme); } catch (error) { /* Keep the current-page toggle working if storage is unavailable. */ }
+      }
+    }
+
+    var themeToggle = document.getElementById("theme-toggle");
+    var initialTheme = null;
+    try { initialTheme = localStorage.getItem("health-page-theme"); } catch (error) { initialTheme = null; }
+    if (initialTheme !== "light" && initialTheme !== "dark") {
+      initialTheme = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+    }
+    setColorScheme(initialTheme, false);
+    themeToggle.addEventListener("click", function () {
+      var isDark = document.documentElement.getAttribute("data-theme") === "dark";
+      setColorScheme(isDark ? "light" : "dark", true);
+    });
+
     // This gets the SMART-authorized patient id and requests only that patient's Glucose observations.
     // It reads Observation.valueQuantity, effectiveDateTime, and issued; the student should see the latest Glucose value with its unit and date. It also reveals a link to this signed-in patient's record.
     async function loadRecentGlucose() {
