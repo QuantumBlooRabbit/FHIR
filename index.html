@@ -16,6 +16,10 @@
     .error { color: #8a1f1f; }
     .muted { color: #444; }
     #qr { display: none; margin-top: 0.75rem; }
+    [role="tablist"] { display: flex; gap: 0.5rem; border-bottom: 1px solid #bbb; margin: 1rem 0; }
+    [role="tab"] { border: 0; background: transparent; padding: 0.6rem 0.8rem; cursor: pointer; font: inherit; }
+    [role="tab"][aria-selected="true"] { border-bottom: 3px solid #145c9e; font-weight: 700; }
+    [role="tabpanel"] { padding-top: 0.25rem; }
   </style>
 </head>
 <body>
@@ -31,8 +35,23 @@
     </section>
 
     <section id="record" hidden>
+      <div role="tablist" aria-label="Health information">
+        <button type="button" role="tab" id="overview-tab-button" aria-controls="overview-tab" aria-selected="true">Health overview</button>
+        <button type="button" role="tab" id="bmi-tab-button" aria-controls="bmi-tab" aria-selected="false">BMI calculator</button>
+      </div>
+
+      <div id="overview-tab" role="tabpanel" aria-labelledby="overview-tab-button">
       <h2>Patient</h2>
       <p id="identity"></p>
+      <section aria-labelledby="measurements-heading">
+        <h2 id="measurements-heading">Height, weight, and BMI</h2>
+        <ul>
+          <li>Height: <span id="height">Not recorded</span></li>
+          <li>Weight: <span id="weight">Not recorded</span></li>
+          <li>BMI: <span id="bmi">Not recorded</span></li>
+        </ul>
+        <p class="muted">Values are based on the latest matching measurements available in this record. BMI may be calculated from height and weight when no BMI result is recorded.</p>
+      </section>
 
       <h2>Problems</h2>
       <ul id="problems"></ul>
@@ -53,6 +72,14 @@
         <textarea id="share-link" hidden readonly></textarea>
         <p id="qr" aria-label="QR code for the SMART Health Link"></p>
       </section>
+
+      </div>
+
+      <div id="bmi-tab" role="tabpanel" aria-labelledby="bmi-tab-button" hidden>
+        <h2>BMI calculator</h2>
+        <p>Use the CDC adult BMI calculator to calculate BMI from height and weight. The CDC calculator is intended for adults.</p>
+        <p><a href="https://www.cdc.gov/bmi/adult-calculator/index.html" target="_blank" rel="noopener noreferrer">Open the CDC adult BMI calculator (opens in a new tab)</a></p>
+      </div>
 
       <p><a href="./" id="sign-out">Sign out</a></p>
     </section>
@@ -76,6 +103,8 @@
       sessionStorage.clear();
       location.href = "./";
     });
+
+    setupTabs();
 
     document.getElementById("share").addEventListener("click", function () {
       createHealthLink(summary).catch(function (error) {
@@ -130,6 +159,79 @@
       fillList("medications", data.medications, medicationName);
       fillList("immunizations", data.immunizations, function (item) { return codeText(item.vaccineCode); });
       fillList("results", data.results, resultLine);
+      showMeasurements(data.results);
+    }
+
+    function setupTabs() {
+      var buttons = [document.getElementById("overview-tab-button"), document.getElementById("bmi-tab-button")];
+      var panels = [document.getElementById("overview-tab"), document.getElementById("bmi-tab")];
+      buttons.forEach(function (button, index) {
+        button.addEventListener("click", function () {
+          buttons.forEach(function (item, i) {
+            var selected = i === index;
+            item.setAttribute("aria-selected", selected ? "true" : "false");
+            item.tabIndex = selected ? 0 : -1;
+            panels[i].hidden = !selected;
+          });
+        });
+      });
+      buttons[1].tabIndex = -1;
+    }
+
+    function showMeasurements(observations) {
+      var height = latestObservation(observations, ["8302-2"]);
+      var weight = latestObservation(observations, ["29463-7"]);
+      var bmi = latestObservation(observations, ["39156-5"]);
+      var heightMeters = quantityIn(height, "m");
+      var weightKg = quantityIn(weight, "kg");
+      var bmiValue = bmi && bmi.valueQuantity && Number(bmi.valueQuantity.value);
+
+      document.getElementById("height").textContent = formatMeasurement(height, "height");
+      document.getElementById("weight").textContent = formatMeasurement(weight, "weight");
+      if (Number.isFinite(bmiValue)) {
+        document.getElementById("bmi").textContent = bmiValue + (bmi.valueQuantity.unit ? " " + bmi.valueQuantity.unit : " kg/m²") + " (recorded)";
+      } else if (heightMeters > 0 && weightKg > 0) {
+        document.getElementById("bmi").textContent = (weightKg / (heightMeters * heightMeters)).toFixed(1) + " kg/m² (calculated from recorded height and weight)";
+      }
+    }
+
+    function latestObservation(observations, codes) {
+      return observations.filter(function (item) {
+        return (item.code && item.code.coding || []).some(function (coding) { return codes.indexOf(coding.code) !== -1; });
+      }).sort(function (a, b) {
+        return observationDate(b).localeCompare(observationDate(a));
+      })[0] || null;
+    }
+
+    function observationDate(item) {
+      return item.effectiveDateTime || item.effectiveInstant || item.issued || (item.effectivePeriod && item.effectivePeriod.end) || (item.effectivePeriod && item.effectivePeriod.start) || "";
+    }
+
+    function quantityIn(resource, unit) {
+      if (!resource || !resource.valueQuantity || !Number.isFinite(Number(resource.valueQuantity.value))) return null;
+      var q = resource.valueQuantity;
+      var value = Number(q.value);
+      var sourceUnit = (q.code || q.unit || "").toLowerCase();
+      if (unit === "m") {
+        if (sourceUnit === "cm" || sourceUnit === "centimeter" || sourceUnit === "centimeters") return value / 100;
+        if (sourceUnit === "mm" || sourceUnit === "millimeter" || sourceUnit === "millimeters") return value / 1000;
+        if (sourceUnit === "in" || sourceUnit === "[in_i]" || sourceUnit === "inch" || sourceUnit === "inches") return value * 0.0254;
+        return sourceUnit === "m" || sourceUnit === "meter" || sourceUnit === "meters" ? value : null;
+      }
+      if (unit === "kg") {
+        if (sourceUnit === "g" || sourceUnit === "gram" || sourceUnit === "grams") return value / 1000;
+        if (sourceUnit === "[lb_av]" || sourceUnit === "lb" || sourceUnit === "lbs" || sourceUnit === "pound" || sourceUnit === "pounds") return value * 0.45359237;
+        return sourceUnit === "kg" || sourceUnit === "kilogram" || sourceUnit === "kilograms" ? value : null;
+      }
+      return null;
+    }
+
+    function formatMeasurement(resource, kind) {
+      if (!resource || !resource.valueQuantity) return "Not recorded";
+      var q = resource.valueQuantity;
+      var normalized = quantityIn(resource, kind === "height" ? "m" : "kg");
+      if (normalized != null) return (kind === "height" ? (normalized * 100).toFixed(1) + " cm" : normalized.toFixed(1) + " kg");
+      return (q.value != null ? q.value : "Not recorded") + (q.unit ? " " + q.unit : "");
     }
 
     function fillList(id, items, label) {
