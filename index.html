@@ -128,6 +128,7 @@
           <svg class="tab-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M4 19V5m0 14h16M7 15l4-4 3 2 5-7" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/><circle cx="7" cy="15" r="1" fill="currentColor"/><circle cx="11" cy="11" r="1" fill="currentColor"/><circle cx="14" cy="13" r="1" fill="currentColor"/><circle cx="19" cy="6" r="1" fill="currentColor"/></svg>
           <span>Recent results</span>
         </button>
+        <button type="button" role="tab" id="bmi-calculator-tab" class="tab-button" aria-selected="false" aria-controls="bmi-calculator-panel" tabindex="-1">BMI calculator</button>
         <button type="button" role="tab" id="social-history-tab" class="tab-button" aria-selected="false" aria-controls="social-history-panel" tabindex="-1">
           <svg class="tab-icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><rect x="9" y="3" width="6" height="12" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3m-4 0h8" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="2"/></svg>
           <span>Social History</span>
@@ -139,6 +140,15 @@
         <section class="overview-card" aria-labelledby="diagnosis-heading">
           <h3 id="diagnosis-heading">Diagnosis</h3>
           <p>Diagnosis information is not available in this view.</p>
+        </section>
+        <section class="overview-card" aria-labelledby="overview-measurements-heading">
+          <h3 id="overview-measurements-heading">Height, weight, and BMI</h3>
+          <dl class="identity">
+            <dt>Height (LOINC 8302-2)</dt><dd id="overview-height">Loading…</dd>
+            <dt>Weight (LOINC 29463-7)</dt><dd id="overview-weight">Loading…</dd>
+            <dt>BMI (LOINC 39156-5)</dt><dd id="overview-bmi">Loading…</dd>
+          </dl>
+          <p class="muted">BMI uses the recorded result when available; otherwise it is calculated from recorded height and weight when units are supported.</p>
         </section>
         <section aria-labelledby="dashboard-trend-heading">
           <h3 id="dashboard-trend-heading">Recent trends</h3>
@@ -182,8 +192,21 @@
             <p id="dashboard-fasting-value" class="dashboard-result">Loading…</p>
             <time id="dashboard-fasting-date"></time>
           </section>
+          <section class="dashboard-card" aria-labelledby="dashboard-body-measurements-heading">
+            <h3 id="dashboard-body-measurements-heading">Height, weight, and BMI</h3>
+            <dl>
+              <div><dt>Height (LOINC 8302-2)</dt><dd id="dashboard-height">Loading…</dd></div>
+              <div><dt>Weight (LOINC 29463-7)</dt><dd id="dashboard-weight">Loading…</dd></div>
+              <div><dt>BMI (LOINC 39156-5)</dt><dd id="dashboard-bmi">Loading…</dd></div>
+            </dl>
+          </section>
         </div>
 
+      </section>
+      <section id="bmi-calculator-panel" role="tabpanel" aria-labelledby="bmi-calculator-tab" tabindex="0" hidden>
+        <h2>BMI calculator</h2>
+        <p>The CDC adult BMI calculator is intended for adults.</p>
+        <p><a href="https://www.cdc.gov/bmi/adult-calculator/index.html" target="_blank" rel="noopener noreferrer">Open the CDC adult BMI calculator in a new tab</a></p>
       </section>
       <section id="social-history-panel" role="tabpanel" aria-labelledby="social-history-tab" tabindex="0" hidden>
         <h2>Social History</h2>
@@ -333,7 +356,7 @@
     // This requests only the specified LOINC Observation codes for the authorized patient and follows any result pages.
     // It reads Bundle entry resources and their Observation.code and component.code fields; the student should see matching results only.
     async function requestObservations(client, patientId) {
-      var requestedCodes = ["8302-2", "85354-9", "8480-6", "8462-4", "2085-9", "13457-7", "1558-6", "2345-7", "29762-2", "4548-4", "24331-1", "2093-3", "2571-8"];
+      var requestedCodes = ["8302-2", "29463-7", "39156-5", "85354-9", "8480-6", "8462-4", "2085-9", "13457-7", "1558-6", "2345-7", "29762-2", "4548-4", "24331-1", "2093-3", "2571-8"];
       var query = new URLSearchParams();
       query.set("patient", patientId);
       query.set("code", requestedCodes.map(function (code) { return "http://loinc.org|" + code; }).join(","));
@@ -359,7 +382,7 @@
     // This checks Observation.code and blood-pressure component.code against the requested LOINC codes.
     // The student should see only height, blood pressure, HDL, LDL, fasting blood sugar, and glucose, even if a server returns extra bundle entries.
     function isRequestedObservation(observation) {
-      var allowed = ["8302-2", "85354-9", "8480-6", "8462-4", "2085-9", "13457-7", "1558-6", "2345-7", "29762-2", "4548-4", "24331-1", "2093-3", "2571-8"];
+      var allowed = ["8302-2", "29463-7", "39156-5", "85354-9", "8480-6", "8462-4", "2085-9", "13457-7", "1558-6", "2345-7", "29762-2", "4548-4", "24331-1", "2093-3", "2571-8"];
       if (codeMatches(observation.code, allowed)) return true;
       return (observation.component || []).some(function (component) {
         return codeMatches(component.code, ["8480-6", "8462-4", "2085-9", "13457-7", "2093-3", "2571-8"]);
@@ -375,6 +398,47 @@
       document.getElementById("patient-age").textContent = formatAge(patient.birthDate);
     }
 
+    // This displays the latest height, weight, and BMI observations in the overview and dashboard.
+    // It reads the requested LOINC codes and FHIR Quantity fields; the patient should see recorded values or a clear missing-data label.
+    function renderAnthropometrics(observations) {
+      var height = latestForCode(observations, "8302-2");
+      var weight = latestForCode(observations, "29463-7");
+      var bmi = latestForCode(observations, "39156-5");
+      var heightQuantity = height && height.valueQuantity;
+      var weightQuantity = weight && weight.valueQuantity;
+      var bmiQuantity = bmi && bmi.valueQuantity;
+      var bmiText = bmiQuantity && bmiQuantity.value != null ? quantityText(bmiQuantity) + " (recorded)" : calculatedBmi(heightQuantity, weightQuantity);
+
+      [
+        ["overview-height", quantityText(heightQuantity)],
+        ["dashboard-height", quantityText(heightQuantity)],
+        ["overview-weight", quantityText(weightQuantity)],
+        ["dashboard-weight", quantityText(weightQuantity)],
+        ["overview-bmi", bmiText],
+        ["dashboard-bmi", bmiText]
+      ].forEach(function (item) {
+        document.getElementById(item[0]).textContent = item[1];
+      });
+    }
+
+    // This calculates BMI when height and weight are available in recognized units.
+    // It reads FHIR Quantity values and units; the patient should see a calculated BMI only when conversion is reliable.
+    function calculatedBmi(height, weight) {
+      if (!height || !weight || height.value == null || weight.value == null) return "Not recorded";
+      var h = Number(height.value), w = Number(weight.value);
+      var hu = String(height.code || height.unit || "").toLowerCase();
+      var wu = String(weight.code || weight.unit || "").toLowerCase();
+      if (["cm", "centimeter", "centimeters"].indexOf(hu) !== -1) h /= 100;
+      else if (["mm", "millimeter", "millimeters"].indexOf(hu) !== -1) h /= 1000;
+      else if (["[in_i]", "in", "inch", "inches"].indexOf(hu) !== -1) h *= 0.0254;
+      else if (["m", "meter", "meters"].indexOf(hu) === -1) return "Not recorded";
+      if (["g", "gram", "grams"].indexOf(wu) !== -1) w /= 1000;
+      else if (["[lb_av]", "lb", "lbs", "pound", "pounds"].indexOf(wu) !== -1) w *= 0.45359237;
+      else if (["kg", "kilogram", "kilograms"].indexOf(wu) === -1) return "Not recorded";
+      if (!Number.isFinite(h) || !Number.isFinite(w) || h <= 0 || w <= 0) return "Not recorded";
+      return (w / (h * h)).toFixed(1) + " kg/m² (calculated)";
+    }
+
     // This renders the six requested rows from the newest effectiveDateTime or issued value for each observation code.
     // It reads valueQuantity.value and unit, including blood-pressure component values; the student should see values with dates or "Not recorded".
     function renderRecentResults(observations) {
@@ -388,6 +452,7 @@
       var diastolic = latestForCode(observations, "8462-4");
 
       renderQuantity("height", height && height.valueQuantity, height);
+      renderAnthropometrics(observations);
       renderQuantity("hdl", hdl && hdl.valueQuantity, hdl);
       renderQuantity("ldl", ldl && ldl.valueQuantity, ldl);
       renderQuantity("fasting-blood-sugar", fastingBloodSugar && fastingBloodSugar.valueQuantity, fastingBloodSugar);
