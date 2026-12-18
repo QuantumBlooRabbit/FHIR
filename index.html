@@ -266,6 +266,8 @@
   <script>
     var params = new URLSearchParams(location.search);
     var cameBackFromAuth = params.has("code") || params.has("error") || params.has("state");
+    // LOINC codes used for patient measurements and dashboard summaries. The codes stay in retrieval logic, not the interface.
+    var requestedObservationCodes = ["8302-2", "29463-7", "39156-5", "85354-9", "8480-6", "8462-4", "2085-9", "13457-7", "1558-6", "2345-7", "29762-2", "4548-4", "24331-1", "2093-3", "2571-8"];
 
     if (cameBackFromAuth) {
       document.getElementById("signed-out").hidden = true;
@@ -349,10 +351,9 @@
     // This requests only the specified LOINC Observation codes for the authorized patient and follows any result pages.
     // It reads Bundle entry resources and their Observation.code and component.code fields; the student should see matching results only.
     async function requestObservations(client, patientId) {
-      var requestedCodes = ["8302-2", "29463-7", "39156-5", "85354-9", "8480-6", "8462-4", "2085-9", "13457-7", "1558-6", "2345-7", "29762-2", "4548-4", "24331-1", "2093-3", "2571-8"];
       var query = new URLSearchParams();
       query.set("patient", patientId);
-      query.set("code", requestedCodes.map(function (code) { return "http://loinc.org|" + code; }).join(","));
+      query.set("code", requestedObservationCodes.map(function (code) { return "http://loinc.org|" + code; }).join(","));
       query.set("_count", "100");
       var nextUrl = "Observation?" + query.toString();
       var observations = [];
@@ -375,8 +376,7 @@
     // This checks Observation.code and blood-pressure component.code against the requested LOINC codes.
     // The student should see only height, blood pressure, HDL, LDL, fasting blood sugar, and glucose, even if a server returns extra bundle entries.
     function isRequestedObservation(observation) {
-      var allowed = ["8302-2", "29463-7", "39156-5", "85354-9", "8480-6", "8462-4", "2085-9", "13457-7", "1558-6", "2345-7", "29762-2", "4548-4", "24331-1", "2093-3", "2571-8"];
-      if (codeMatches(observation.code, allowed)) return true;
+      if (codeMatches(observation.code, requestedObservationCodes)) return true;
       return (observation.component || []).some(function (component) {
         return codeMatches(component.code, ["8480-6", "8462-4", "2085-9", "13457-7", "2093-3", "2571-8"]);
       });
