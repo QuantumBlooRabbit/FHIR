@@ -47,7 +47,7 @@
         <h2 id="measurements-heading">Height, weight, and BMI</h2>
         <ul>
           <li>Height: <span id="height">Not recorded</span></li>
-          <li>Weight: <span id="weight">Not recorded</span></li>
+          <li>Weight (LOINC 29463-7): <span id="weight">Not recorded</span></li>
           <li>BMI (LOINC 39156-5): <span id="bmi">Not recorded</span></li>
         </ul>
         <p class="muted">Values are based on the latest matching measurements available in this record. BMI may be calculated from height and weight when no BMI result is recorded.</p>
@@ -123,6 +123,7 @@
         search(client, "MedicationRequest", id),
         search(client, "Immunization", id),
         search(client, "Observation", id),
+        search(client, "Observation", id, "29463-7"),
         search(client, "Observation", id, "39156-5")
       ]).then(function (rows) {
         summary = {
@@ -131,7 +132,7 @@
           allergies: rows[2],
           medications: rows[3],
           immunizations: rows[4],
-          results: mergeResources(rows[5], rows[6])
+          results: mergeResources(rows[5], rows[6], rows[7])
         };
         return summary;
       });
@@ -147,9 +148,11 @@
         .catch(function () { return []; });
     }
 
-    function mergeResources(primary, additional) {
+    function mergeResources() {
       var byId = {};
-      primary.concat(additional).forEach(function (resource) {
+      Array.prototype.slice.call(arguments).reduce(function (all, resources) {
+        return all.concat(resources);
+      }, []).forEach(function (resource) {
         byId[resource.id || JSON.stringify(resource)] = resource;
       });
       return Object.keys(byId).map(function (id) { return byId[id]; });
