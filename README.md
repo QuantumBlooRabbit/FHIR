@@ -31,7 +31,7 @@ These URLs assume a project site with the default domain. A repository named `<o
 `launch.html` starts a standalone launch at the [SMART Health IT R4 sandbox](https://launch.smarthealthit.org/). The scope includes `patient/Patient.read` plus the summary resources (AllergyIntolerance, Condition, MedicationRequest, Immunization, Observation). The sandbox does not implement `Patient/$summary`, so `index.html` assembles the [International Patient Summary](https://hl7.org/fhir/uv/ips/) in the browser. **Create health link** encrypts that document and hosts it on the public [SHL demo API](https://api.vaxx.link), then builds a [SMART Health Link](https://hl7.org/fhir/uv/smart-health-cards-and-links/links-specification.html) you can scan in the [viewer](https://viewer.tcpdev.org/). [HL7 SMART App Launch](https://hl7.org/fhir/smart-app-launch/app-launch.html)
 
 ## Steps 
-1.  Start with 'health.html'
+1.  Start with `health.html` 
 2.  This allows the patient to connect the following resources such as his or her recent recorded glucose results, questions for his care team, which would link to a patient portal, education resources, order prescriptions, a specific caregiver portal, and patient goals.
 3.  We can immediately connect to sandbox with 'sign in to view your result,' but the first page quickly identifies common issues for patients and caregivers and quickly connects them to resources.
 5.  Select a patient name to connect to their record.
