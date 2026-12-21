@@ -55,7 +55,7 @@ If a patient is at an office visit, then they can simply connect to the sandbox 
 - Separate information into tabs such as Health overview, Dashboard, Recent results, BMI calculator, and Social History
 - Open any patient's record related to diabetes: Diagnosis, Glucose Trends, and Weight, and Lipid Panels
   
-**Changes from the starter app:** the starter was a patient standalone app that showed one signed-in patient's demographics, then observations and a health link. This version switches focuses on values related to diabetes. A page was also added within the Health check link 'health.html' to provide caregivers and patients support for common questions and problems. It attempts to minimize delays in retrieving resources.
+**Changes from the starter app:** the starter was a patient standalone app that showed one signed-in patient's demographics, then observations and a health link. This version switches focus on lab values and measurements related to diabetes. A page was also added within the Health check link 'health.html' to provide caregivers and patients support for common questions and problems. It attempts to minimize delays in retrieving resources.
 
 ## Requirement 2: FHIR data retrieval and use
 
