@@ -48,7 +48,9 @@ If a patient is at an office visit, then they can simply connect to the sandbox 
 ## Requirement 1: Working app and clear purpose
 
 **Who it is for:** Patients with diabetes and caregivers who want to monitor their care and find actionable insights.
+
 **Problem:** helping patients and caregivers identify resources for diabetes. The strength of this application starts before entering their information by connecting them to resources such as education or pharmacy needs.
+
 **What the user can do:**
 
 - See visualized trends for their Hemoglobin A1c, total cholesterol, height, weight, BMI, and Fasting Blood Sugar
