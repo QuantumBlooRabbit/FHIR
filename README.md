@@ -67,15 +67,9 @@ Redirected to `index.html`
 
 | Resource | Requests (all GET) | Used for |
 | --- | --- | --- |
-| Patient | `resourceType" : "Patient",
-  // from Resource: id, meta, implicitRules, and language
-  // from DomainResource: text, contained, extension, and modifierExtension` | Demographic record|
-| Condition | `resourceType" : "Condition",
-  // from Resource: id, meta, implicitRules, and language` | Condition record |
-| Observation | `"resourceType" : "Observation",
-  // from Resource: id, meta, implicitRules, and language
-  // from DomainResource: text, contained, extension, and modifierExtension
-  "identifier"` | Record section (labs and vitals) |
+| Patient | `resourceType" : "Patient", // from Resource: id, meta, implicitRules, and language// from DomainResource: text, contained, extension, and modifierExtension` | Demographic record|
+| Condition | `resourceType" : "Condition", // from Resource: id, meta, implicitRules, and language` | Condition record |
+| Observation | `"resourceType" : "Observation", // from Resource: id, meta, implicitRules, and language// from DomainResource: text, contained, extension, and modifierExtension"identifier"` | Record section (labs and vitals) |
 
 Other resources are requested such as allergy tolerance, medication request, and immunization, but are not need for this application
 
