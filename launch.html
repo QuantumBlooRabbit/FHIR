@@ -8,9 +8,35 @@
 </head>
 <body>
   <main>
-    <h1>Starting patient sign-in…</h1>
-    <p>You are leaving this page for the SMART sandbox. Sign in there as the patient, then the sandbox sends you back here.</p>
-    <p id="error"></p>
+    <h1>Patient sign-in</h1>
+    <form id="patient-form">
+      <label for="demo-name">Demo name</label>
+      <select id="demo-name" name="demo-name">
+        <option>Alex Morgan</option>
+        <option>Jordan Lee</option>
+        <option>Taylor Brooks</option>
+        <option>Casey Patel</option>
+        <option>Riley Chen</option>
+        <option>Morgan Rivera</option>
+        <option>Jamie Wilson</option>
+        <option>Avery Kim</option>
+        <option>Cameron Davis</option>
+        <option>Quinn Garcia</option>
+        <option>Parker Nguyen</option>
+        <option>Reese Thompson</option>
+        <option>Drew Anderson</option>
+        <option>Skyler Martinez</option>
+        <option>Rowan Bennett</option>
+        <option>Finley Clark</option>
+        <option>Emerson Lewis</option>
+        <option>Hayden Walker</option>
+        <option>Blair Robinson</option>
+        <option>Robin Evans</option>
+      </select>
+      <p>The SMART sandbox selects the patient record during sign-in. This demo name does not select a sandbox record.</p>
+      <button type="submit">Continue to sign-in</button>
+    </form>
+    <p id="error" role="alert"></p>
   </main>
   <script>
     // Patient standalone against the SMART Health IT R4 sandbox.
@@ -31,7 +57,9 @@
 
     // authorize() redirects the browser. Code after it does not run
     // unless the sandbox cannot be reached.
-    FHIR.oauth2.authorize({
+    document.getElementById("patient-form").addEventListener("submit", function (event) {
+      event.preventDefault();
+      FHIR.oauth2.authorize({
       // Public client. The sandbox does not require a registered secret.
       clientId: "my_web_app",
       // Request patient identity and read-only Patient and Observation access.
@@ -43,6 +71,7 @@
     }).catch(function (error) {
       document.querySelector("h1").textContent = "Could not start sign-in";
       document.getElementById("error").textContent = error.message || String(error);
+      });
     });
   </script>
 </body>
