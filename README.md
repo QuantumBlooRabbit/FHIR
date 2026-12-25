@@ -82,4 +82,4 @@ Counts use `["8480-6", "8462-4", "2085-9", "13457-7", "2093-3", "2571-8"]` and r
       var heightQuantity = height && height.valueQuantity;
       var weightQuantity = weight && weight.valueQuantity;
       var bmiQuantity = bmi && bmi.valueQuantity;
-      var bmiText = bmiQuantity && bmiQuantity.value != null ? quantityText(bmiQuantity) + " (recorded)" : calculatedBmi(heightQuantity, weightQuantity)` loads the observation record record.
+      var bmiText = bmiQuantity && bmiQuantity.value != null ? quantityText(bmiQuantity) + " (recorded)" : calculatedBmi(heightQuantity, weightQuantity)` loads the observation record for each tab.
