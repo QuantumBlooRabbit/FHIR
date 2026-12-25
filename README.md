@@ -39,7 +39,7 @@ These URLs assume a project site with the default domain. A repository named `<o
 If a patient is at an office visit, then they can simply connect to the sandbox via the Sign in on the Patient Care Summary page
 
 7.  A Patient Care Summary will populate and each tab builds upon the information
-8.  Health Overview overs Diagnosis, Height, Weight, and BMI. This can help with tracking healthy weight loss. Visualizations are added to improve tracking
+8.  Health Overview covers Diagnosis, Height, Weight, and BMI. This can help with tracking healthy weight loss. Visualizations are added to improve tracking
 9.  The Dashboard covers Hemoglobin A1c and recent lipid panels.
 10. Recent Results adds glucose and blood pressure, but provides the most recent results
 11. The BMI tab connects adult patients for further tracking.
