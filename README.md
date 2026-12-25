@@ -100,7 +100,7 @@ Library: `"https://cdn.jsdelivr.net/npm/fhirclient@3.0.1/bundle/fhir-client.js"'
 | Starting authorization | `launch.html` calls `FHIR.oauth2.authorize({ clientId, scope, redirectUri, iss })`. The library performs discovery, creates the PKCE `code_verifier` and `code_challenge` and a `state` value, saves them in `sessionStorage`, and redirects the browser to the authorization endpoint. |
 | Completing authorization | `index.html` calls `FHIR.oauth2.ready()`. It checks `state`, sends the authorization code and `code_verifier` to the token endpoint, receives the access token, and returns a `client`. Every `client.request()` then sends `Authorization: Bearer {access token}` to the FHIR server. |
 
-Flow: `launch.html` → sandbox login and approval → redirect to `index.html?code=…&state=…` or `health.html` → code exchanged for an access token → FHIR requests with the token.
+Flow: `launch.html` or `health.html` → sandbox login and approval → redirect to `index.html?code=…&state=…` → code exchanged for an access token → FHIR requests with the token.
 
 Requirement 4: Accurate and understandable information
 
