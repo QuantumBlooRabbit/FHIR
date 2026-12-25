@@ -67,11 +67,19 @@ Redirected to `index.html`
 
 | Resource | Requests (all GET) | Used for |
 | --- | --- | --- |
-| Patient | `patient/Patient.read` | Demographic record|
-| Condition | `patient/Condition.read` | Condition record |
-| Observation | `patient/Observation.read` | Record section (labs and vitals) |
+| Patient | `resourceType" : "Patient",
+  // from Resource: id, meta, implicitRules, and language
+  // from DomainResource: text, contained, extension, and modifierExtension` | Demographic record|
+| Condition | `resourceType" : "Condition",
+  // from Resource: id, meta, implicitRules, and language` | Condition record |
+| Observation | `"resourceType" : "Observation",
+  // from Resource: id, meta, implicitRules, and language
+  // from DomainResource: text, contained, extension, and modifierExtension
+  "identifier"` | Record section (labs and vitals) |
 
-Counts use `["8480-6", "8462-4", "2085-9", "13457-7", "2093-3", "2571-8"]` and read '("code", requestedObservationCodes.map(function (code) { return "http://loinc.org|" + code; }).join(","))'.
+Other resources are requested such as allergy tolerance, medication request, and immunization, but are not need for this application
+
+Resources locate value set `["8480-6", "8462-4", "2085-9", "13457-7", "2093-3", "2571-8"]` and read '("code", requestedObservationCodes.map(function (code) { return "http://loinc.org|" + code; }).join(","))'.
 
 **How the resources relate:** every clinical resource displayed points to the observation resource, or the LOINC code. This pulls from the recorded section such as labs and vitals
 
@@ -83,3 +91,44 @@ Counts use `["8480-6", "8462-4", "2085-9", "13457-7", "2093-3", "2571-8"]` and r
       var weightQuantity = weight && weight.valueQuantity;
       var bmiQuantity = bmi && bmi.valueQuantity;
       var bmiText = bmiQuantity && bmiQuantity.value != null ? quantityText(bmiQuantity) + " (recorded)" : calculatedBmi(heightQuantity, weightQuantity)` loads the observation record for each tab.
+
+## Requirement 3: SMART workflow and settings
+
+Library: `"https://cdn.jsdelivr.net/npm/fhirclient@3.0.1/bundle/fhir-client.js"', loaded within 'launch.html'
+
+| Component | In this app |
+| --- | --- |
+
+| Launch type | **Standalone**, started by the user opening `launch.html`. The sandbox launch type is `2` (provider standalone), encoded in the `launchOptions` list. There is **no launch context**: the app does not request `launch/patient`, so no patient is selected at sign-in and a dropdown lists 10 patients |
+| FHIR server base URL (`iss`) | `sandboxIss`, built as `https://launch.smarthealthit.org/v/r4/sim/{encoded launchOptions}/fhir`. `authorize()` reads `{iss}/.well-known/smart-configuration` to find the authorization and token endpoints. |
+| Client ID | `my_web_app`: identifies the application to the authorization server. It is public, not a secret. The app is a public client with **no client secret**; Proof Key for Code Exchange protects the code exchange instead. An access token is different again: a temporary credential issued after sign-in. `FHIR.oauth2.authorize({`|
+| Scopes | `openid fhirUser` returns an ID token naming the signed-in user. `user/Patient.read`, `user/Condition.read`, `user/AllergyIntolerance.read`, `user/MedicationRequest.read`, `user/Immunization.read` and `user/Observation.read` allow reading those resources for any patient the user may see; each is needed by a filter, a count or a record section. All are read-only. The server may grant fewer scopes than requested; requests outside the granted scopes fail with 401/403 and the app shows a plain-language message. |
+| Redirect URI | `index.html`, resolved by the library to `https://quantumbloorabbit.github.io/FHIR/`. The authorization server sends the browser here with the authorization code; it must match the app's registered redirect so codes are only delivered to the application. |
+| Starting authorization | `launch.html` calls `FHIR.oauth2.authorize({ clientId, scope, redirectUri, iss })`. The library performs discovery, creates the PKCE `code_verifier` and `code_challenge` and a `state` value, saves them in `sessionStorage`, and redirects the browser to the authorization endpoint. |
+| Completing authorization | `index.html` calls `FHIR.oauth2.ready()`. It checks `state`, sends the authorization code and `code_verifier` to the token endpoint, receives the access token, and returns a `client`. Every `client.request()` then sends `Authorization: Bearer {access token}` to the FHIR server. |
+
+Flow: `launch.html` → sandbox login and approval → redirect to `index.html?code=…&state=…` or `health.html` → code exchanged for an access token → FHIR requests with the token.
+
+Requirement 4: Accurate and understandable information
+
+- Labels are written for patients within the patient care summary: name, gender, birth dath, and age
+- Dates show as `YYYY-MM-DD`.
+- Missing values show **"Not recorded"**. An empty record section says, for example, *"No social history note is recorded for this patient.".
+- -Health overview shows recent recorded trends with visualizations and display diagnoses if applicable
+- Health dashboard shows recent observation results and formatted within two decimal places
+- BMI calculator engages further action from patients with observation results and send you to a supplemental website
+- 
+
+## Requirement 5: Responsible development
+- **Synthetic data:** the app connects only to the SMART Health IT sandbox. It does not use real patient data
+- **Secret protection:** the repository contains no passwords, tokens or client secrets. The app is a public client. The access token exists only in the browser tab's `sessionStorage` (managed by `fhirclient.js`). There is never written to the repository or exported files, and is cleared by **Sign out**. The Health Link's decryption key is generated in the browser and kept in the part of the link after `#`, which browsers do not send to servers.
+- **Limitations:** read-only (no create, update or delete); sandbox and synthetic data only; the Health Link uses the public demonstration server `api.vaxx.link` (a real deployment would host its own encrypted files, with a passcode and expiry)
+
+## Files
+
+| File | Purpose |
+| --- | --- |
+| `launch.html` | Access to FHIR resources. Starts provider standalone sign-in with `FHIR.oauth2.authorize()`. |
+| `index.html` | Redirect target and the whole application: health overview, dashboards, recent results, and social history. |
+| `health.html` | Health check with helpful links |
+| `prompts/` | The AI prompts used to build each version. |
