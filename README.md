@@ -117,6 +117,9 @@ Requirement 4: Accurate and understandable information
 - **Secret protection:** the repository contains no passwords, tokens or client secrets. The app is a public client. The access token exists only in the browser tab's `sessionStorage` (managed by `fhirclient.js`). There is never written to the repository or exported files, and is cleared by **Sign out**. The Health Link's decryption key is generated in the browser and kept in the part of the link after `#`, which browsers do not send to servers.
 - **Limitations:** read-only (no create, update or delete); sandbox and synthetic data only; the Health Link uses the public demonstration server `api.vaxx.link` (a real deployment would host its own encrypted files, with a passcode and expiry)
 
+## Requirement 6: Kill The Clipboard
+Optional and Not Applicable
+
 ## Files
 
 | File | Purpose |
