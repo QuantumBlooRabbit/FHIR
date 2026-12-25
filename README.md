@@ -63,17 +63,23 @@ If a patient is at an office visit, then they can simply connect to the sandbox 
 
 **Sandbox:** `https://launch.smarthealthit.org/v/r4/sim/…/fhir` (FHIR R4, synthetic data).
 
+Redirected to `index.html` 
+
 | Resource | Requests (all GET) | Used for |
 | --- | --- | --- |
-| Patient | `Patient?name=&identifier=&gender=&birthdate=ge…&birthdate=le…&address-city=&address-state=&address-postalcode=`, `Patient/{id}`, `Patient?_id=a,b,c` | Demographic filters, table rows, record header |
-| Condition | `Condition?code:text={text}&_include=Condition:subject`, `Condition?patient={id}` | Condition filter, counts, record section |
-| AllergyIntolerance | `AllergyIntolerance?code:text={text}&_include=AllergyIntolerance:patient`, `AllergyIntolerance?patient={id}` | Allergy filter, counts, record section |
-| MedicationRequest | `MedicationRequest?code:text={text}&_include=MedicationRequest:patient`, `MedicationRequest?patient={id}` | Medication filter, counts, record section |
-| Immunization | `Immunization?vaccine-code:text={text}&_include=Immunization:patient`, `Immunization?patient={id}` | Immunization filter, counts, record section |
-| Observation | `Observation?patient={id}&_sort=-date&_count=50` | Record section (labs and vitals) |
+| Patient | `patient/Patient.read` | Demographic record|
+| Condition | `patient/Condition.read` | Condition record |
+| Observation | `patient/Observation.read` | Record section (labs and vitals) |
 
-Counts use `{Type}?patient={id}&_summary=count` and read `Bundle.total`.
+Counts use `["8480-6", "8462-4", "2085-9", "13457-7", "2093-3", "2571-8"]` and read '("code", requestedObservationCodes.map(function (code) { return "http://loinc.org|" + code; }).join(","))'.
 
-**How the resources relate:** every clinical resource points to its patient through a reference (`subject` or `patient`, e.g. `"Patient/2a89…"`). A linked filter searches, for example, Conditions whose text matches and uses `_include` to get their Patients in the same response. The app keeps only patients found by every linked filter (AND), then checks the demographic filters. The PID column is the `Patient.identifier` whose type code is `MR`.
+**How the resources relate:** every clinical resource displayed points to the observation resource, or the LOINC code. This pulls from the recorded section such as labs and vitals
 
-**Code:** all requests are in `index.html`: `findPatients()`, `searchPatients()` and `searchByText()` run searches; `fetchPages()` follows each Bundle's `next` link (up to 5 pages of 50); `countRecords()` gets counts; `showPatient()` and `loadSection()` load a record.
+**Code:** all requests are in `index.html`: `return codeMatches(observation.code, [code]),  function renderAnthropometrics(observations) {
+      var height = latestForCode(observations, "8302-2");
+      var weight = latestForCode(observations, "29463-7");
+      var bmi = latestForCode(observations, "39156-5");
+      var heightQuantity = height && height.valueQuantity;
+      var weightQuantity = weight && weight.valueQuantity;
+      var bmiQuantity = bmi && bmi.valueQuantity;
+      var bmiText = bmiQuantity && bmiQuantity.value != null ? quantityText(bmiQuantity) + " (recorded)" : calculatedBmi(heightQuantity, weightQuantity)` loads the observation record record.
