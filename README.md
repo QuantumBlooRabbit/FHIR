@@ -92,7 +92,6 @@ Library: `"https://cdn.jsdelivr.net/npm/fhirclient@3.0.1/bundle/fhir-client.js"'
 
 | Component | In this app |
 | --- | --- |
-
 | Launch type | **Standalone**, started by the user opening `launch.html`. The sandbox launch type is `2` (provider standalone), encoded in the `launchOptions` list. There is **no launch context**: the app does not request `launch/patient`, so no patient is selected at sign-in and a dropdown lists 10 patients |
 | FHIR server base URL (`iss`) | `sandboxIss`, built as `https://launch.smarthealthit.org/v/r4/sim/{encoded launchOptions}/fhir`. `authorize()` reads `{iss}/.well-known/smart-configuration` to find the authorization and token endpoints. |
 | Client ID | `my_web_app`: identifies the application to the authorization server. It is public, not a secret. The app is a public client with **no client secret**; Proof Key for Code Exchange protects the code exchange instead. An access token is different again: a temporary credential issued after sign-in. `FHIR.oauth2.authorize({`|
